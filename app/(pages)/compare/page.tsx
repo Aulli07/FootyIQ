@@ -3,7 +3,7 @@
 import { poppins } from "@/app/font-icons/fonts";
 import Image from "next/image";
 
-import { Dispatch, SetStateAction, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRef } from "react";
 
 import Header from "@/shared/components/header";
@@ -24,45 +24,8 @@ import { createSelectedContext } from "@/features/compare/utils/get-comp-comtext
 
 import { getComparisonReadinessMessage } from "@/features/compare/selectors/get-comp-readiness";
 import { useSearchParams } from "next/navigation";
-import { create } from "zustand/react";
+import { useComparisonStore } from "@/features/compare/stores/comparison-store";
 
-
-
-type ComparisonState = {
-  selectedPlayers: string[];
-  selectedContexts: SelectedComparisonContext[];
-  setSelectedPlayers: Dispatch<SetStateAction<string[]>>;
-  setSelectedContexts: Dispatch<SetStateAction<SelectedComparisonContext[]>>;
-  confirmedComparisonKey: string | null;
-  setConfirmedComparisonKey: Dispatch<SetStateAction<string | null>>;
-};
-
-const useComparisonStore = create<ComparisonState>((set) => ({
-  selectedPlayers: ["", ""],
-  selectedContexts: [createSelectedContext(), createSelectedContext()],
-  setSelectedPlayers: (nextPlayers) => 
-    set((state) => ({
-      selectedPlayers: 
-        typeof nextPlayers === "function" 
-          ? nextPlayers(state.selectedPlayers)
-          : nextPlayers,
-    })),
-  setSelectedContexts: (nextContexts) =>
-    set((state) => ({
-      selectedContexts: 
-        typeof nextContexts === "function"
-          ? nextContexts(state.selectedContexts)
-          : nextContexts
-    })),
-  confirmedComparisonKey: null,
-  setConfirmedComparisonKey: (nextKey) =>
-    set((state) => ({
-      confirmedComparisonKey:
-        typeof nextKey === "function" 
-          ? nextKey(state.confirmedComparisonKey)
-          : nextKey
-    }))
-}));
 
 
 
