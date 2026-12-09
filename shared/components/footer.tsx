@@ -82,6 +82,9 @@ function Footer() {
   const normalizePath = (p: string) =>
     p.length > 1 ? p.replace(/\/+$/, "") : p;
   const current = normalizePath(pathname);
+
+  if (["/sign-in", "/sign-up", "/"].includes(current)) return null;
+
   const isActive = (to: string) => {
     const target = normalizePath(to);
     if (target === "/") return current === "/";
