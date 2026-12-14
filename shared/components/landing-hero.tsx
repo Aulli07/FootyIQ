@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, CircleDot, Menu, X, Zap } from "lucide-react";
-import { oswald, poppins } from "@/app/font-icons/fonts";
+import { ArrowRight, Menu, X, Zap } from "lucide-react";
+import { poppins } from "@/app/font-icons/fonts";
+import FootballLogo from "@/shared/components/football-logo";
 
 export default function LandingHero() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -24,13 +25,7 @@ export default function LandingHero() {
           className="flex items-center gap-2.5"
           aria-label="Footy IQ home"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-            <CircleDot
-              aria-hidden="true"
-              strokeWidth={1.8}
-              className="h-6 w-6"
-            />
-          </span>
+          <FootballLogo className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
           <span
             className={`${poppins.className} text-lg font-extrabold tracking-[0.04em] text-light-text-primary dark:text-dark-text-primary`}
           >
