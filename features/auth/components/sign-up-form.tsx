@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
 import { Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { useState } from "react";
 
-import { SignUpFields } from "../types/form-fields";
+import { SignUpFields, signUpSchema } from "../types/form-fields";
 
 export function SignUpForm() {
-  const { register } = useForm<SignUpFields>();
+  const { register } = useForm<SignUpFields>({
+    resolver: zodResolver(signUpSchema)
+  });
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const fieldClassName =
