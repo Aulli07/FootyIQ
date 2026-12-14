@@ -1,21 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { SubmitHandler, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
 import { Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import { useState } from "react";
 
-import { SignInFields } from "../types/form-fields";
+import { SignInFields, signInSchema } from "../types/form-fields";
 
 export function SignInForm() {
-  const { handleSubmit, register } = useForm<SignInFields>();
+  const { handleSubmit, register } = useForm<SignInFields>({
+    resolver: zodResolver(signInSchema)
+  });
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const fieldClassName =
     "h-12 w-full rounded-lg border border-light-ui-border bg-light-background-main/70 px-4 text-sm text-light-text-primary outline-none transition placeholder:text-light-text-muted focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 dark:border-dark-ui-border dark:bg-white/[0.04] dark:text-dark-text-primary dark:placeholder:text-dark-text-muted dark:focus:border-emerald-400 dark:focus:ring-emerald-400/10";
 
-  function onSubmit() {
-    console.log('Submitted')
+  const onSubmit: SubmitHandler<SignInFields> = (data) => {
+    console.log(data)
   }
 
   return (
@@ -25,7 +29,7 @@ export function SignInForm() {
           htmlFor="username"
           className="block text-sm font-semibold text-light-text-primary dark:text-dark-text-primary"
         >
-          Username
+          Email or Username
         </label>
         <div className="relative">
           <UserRound
@@ -38,7 +42,7 @@ export function SignInForm() {
             type="text"
             autoComplete="username"
             placeholder="e.g alwell-123"
-            {...register("username")}
+            {...register("identifier")}
             className={`${fieldClassName} pl-12`}
           />
         </div>
@@ -62,7 +66,10 @@ export function SignInForm() {
             type={passwordVisible ? "text" : "password"}
             autoComplete="current-password"
             placeholder="••••••••••"
-            {...register("password")}
+            {...register("password", {
+              required: true,
+
+            })}
             className={`${fieldClassName} pl-12 pr-12`}
           />
           <button
@@ -104,7 +111,7 @@ export function SignInForm() {
         <div className="h-px flex-1 bg-light-ui-border dark:bg-dark-ui-border" />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3">
         <button
           type="button"
           className="flex h-12 items-center justify-center gap-2 rounded-lg border border-light-ui-border bg-light-background-card text-sm font-bold text-light-text-primary transition hover:border-emerald-500/50 dark:border-dark-ui-border dark:bg-transparent dark:text-dark-text-primary dark:hover:border-emerald-400/40"
