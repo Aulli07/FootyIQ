@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
@@ -10,7 +10,7 @@ import { useState } from "react";
 import { SignUpFields, signUpSchema } from "../types/form-fields";
 
 export function SignUpForm() {
-  const { register } = useForm<SignUpFields>({
+  const { handleSubmit, register, formState: { errors } } = useForm<SignUpFields>({
     resolver: zodResolver(signUpSchema)
   });
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -18,23 +18,50 @@ export function SignUpForm() {
   const fieldClassName =
     "h-12 w-full rounded-lg border border-light-ui-border bg-light-background-main/70 px-4 text-sm text-light-text-primary outline-none transition placeholder:text-light-text-muted focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 dark:border-dark-ui-border dark:bg-white/[0.04] dark:text-dark-text-primary dark:placeholder:text-dark-text-muted dark:focus:border-emerald-400 dark:focus:ring-emerald-400/10";
 
+  const onSubmit: SubmitHandler<SignUpFields> = (data) => {
+    console.log(data);
+  };
+
   return (
-    <form className="space-y-4" aria-label="Sign up form">
+    <form className="space-y-4" aria-label="Sign up form" onSubmit={handleSubmit(onSubmit)}>
       <div className="space-y-2">
         <label
-          htmlFor="displayName"
+          htmlFor="firstName"
           className="block text-sm font-semibold text-light-text-primary dark:text-dark-text-primary"
         >
-          Display name
+          First name
         </label>
         <input
-          id="displayName"
+          id="firstName"
           type="text"
           autoComplete="name"
-          placeholder="Adeola Balogun"
+          placeholder="Adeola"
           {...register("firstName")}
           className={fieldClassName}
         />
+        {errors.firstName && (
+          <span className="text-xs text-red-500">{errors.firstName.message}</span>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <label
+          htmlFor="lastName"
+          className="block text-sm font-semibold text-light-text-primary dark:text-dark-text-primary"
+        >
+          Last name
+        </label>
+        <input
+          id="lastName"
+          type="text"
+          autoComplete="family-name"
+          placeholder="Balogun"
+          {...register("lastName")}
+          className={fieldClassName}
+        />
+        {errors.lastName && (
+          <span className="text-xs text-red-500">{errors.lastName.message}</span>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -59,6 +86,9 @@ export function SignUpForm() {
             className={`${fieldClassName} pl-12`}
           />
         </div>
+        {errors.username && (
+          <span className="text-xs text-red-500">{errors.username.message}</span>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -83,6 +113,9 @@ export function SignUpForm() {
             className={`${fieldClassName} pl-12`}
           />
         </div>
+        {errors.email && (
+          <span className="text-xs text-red-500">{errors.email.message}</span>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -119,6 +152,9 @@ export function SignUpForm() {
             )}
           </button>
         </div>
+        {errors.password && (
+          <span className="text-xs text-red-500">{errors.password.message}</span>
+        )}
       </div>
 
       <button
@@ -137,7 +173,7 @@ export function SignUpForm() {
         <div className="h-px flex-1 bg-light-ui-border dark:bg-dark-ui-border" />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3">
         <button
           type="button"
           className="flex h-12 items-center justify-center gap-2 rounded-lg border border-light-ui-border bg-light-background-card text-sm font-bold text-light-text-primary transition hover:border-emerald-500/50 dark:border-dark-ui-border dark:bg-transparent dark:text-dark-text-primary dark:hover:border-emerald-400/40"
