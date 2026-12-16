@@ -8,9 +8,11 @@ import { Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import { useState } from "react";
 
 import { SignInFields, signInSchema } from "../types/form-fields";
+import { authClient } from "@/lib/auth-client";
+import { router } from "better-auth/api";
 
 export function SignInForm() {
-  const { handleSubmit, register } = useForm<SignInFields>({
+  const { handleSubmit, register, formState: { errors } } = useForm<SignInFields>({
     resolver: zodResolver(signInSchema)
   });
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -18,8 +20,21 @@ export function SignInForm() {
   const fieldClassName =
     "h-12 w-full rounded-lg border border-light-ui-border bg-light-background-main/70 px-4 text-sm text-light-text-primary outline-none transition placeholder:text-light-text-muted focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 dark:border-dark-ui-border dark:bg-white/[0.04] dark:text-dark-text-primary dark:placeholder:text-dark-text-muted dark:focus:border-emerald-400 dark:focus:ring-emerald-400/10";
 
-  const onSubmit: SubmitHandler<SignInFields> = (data) => {
-    console.log(data)
+  const onSubmit: SubmitHandler<SignInFields> =  async (data) => {
+    const isEmail = data.identifier.includes("@");
+
+    if (!data) return null;
+
+    const error = isEmail
+      ? await authClient.signIn.email({ email: data.identifier, password: data.password })
+      : await authClient.signIn.username({ username: data.identifier, password: data.password }); 
+
+    if (error) {
+      setError("identifier", { type: "manual", message: error.message });
+      return;
+    }
+
+    router.push("/");
   }
 
   return (
@@ -41,11 +56,14 @@ export function SignInForm() {
             id="username"
             type="text"
             autoComplete="username"
-            placeholder="e.g alwell-123"
+            placeholder="e.g alwell123"
             {...register("identifier")}
             className={`${fieldClassName} pl-12`}
           />
         </div>
+        {errors.identifier && (
+          <span className="text-xs text-red-500">{errors.identifier.message}</span>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -85,6 +103,9 @@ export function SignInForm() {
             )}
           </button>
         </div>
+        {errors.password && (
+          <span className="text-red-500 text-xs">{errors.password.message}</span>
+        )}
         <div className="flex justify-end">
           <Link
             href="#"
@@ -99,6 +120,7 @@ export function SignInForm() {
         type="submit"
         className="flex h-14 w-full items-center justify-center gap-2 rounded-lg border border-emerald-700/30 bg-emerald-600 text-base font-bold text-white shadow-lg shadow-emerald-700/10 transition hover:bg-emerald-700 active:scale-[0.99] dark:border-emerald-300/20 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
       >
+        
         Sign In{" "}
         <span aria-hidden="true" className="text-lg">
           →
