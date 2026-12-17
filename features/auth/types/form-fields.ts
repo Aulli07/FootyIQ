@@ -39,12 +39,8 @@ export const signUpSchema = z.object({
   lastName: z.string().trim().min(1, "Last name is required"),
   phoneNo: z
     .string()
-    .refine((value) => {
-      if (value.trim() === "") return true;
-      return /^\d{11}$/.test(normalizePhoneNumber(value));
-    }, "Enter a valid 11-digit Nigerian phone number")
-    .optional()
-    .or(z.literal(""))
+    .transform(normalizePhoneNumber)
+    .pipe(z.string().regex(/^\d{11}$/, "Enter a valid 11-digit Nigerian phone number")),
 })
 
 export type SignInFields = z.infer<typeof signInSchema>;
