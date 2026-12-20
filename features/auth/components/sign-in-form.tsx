@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import router from "next/router";
+import { useRouter } from "next/navigation";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { SignInFields, signInSchema } from "../types/form-fields";
 import { AuthErrorDialog } from "../ui/auth-error-dialog";
-import { authClient } from "@/lib/auth-client";
+import { submitSignIn } from "../services/auth-service";
 import { AuthInput } from "../ui/auth-input";
 import { AuthSubmit } from "../ui/submit";
 import { GoogleRegister } from "./google-workway";
@@ -25,25 +25,24 @@ export function SignInForm() {
   } = useForm<SignInFields>({resolver: zodResolver(signInSchema)});
 
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const router = useRouter();
 
   const fieldClassName =
     "h-12 w-full rounded-lg border border-light-ui-border bg-light-background-main/70 px-4 text-sm text-light-text-primary outline-none transition placeholder:text-light-text-muted focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 dark:border-dark-ui-border dark:bg-white/[0.04] dark:text-dark-text-primary dark:placeholder:text-dark-text-muted dark:focus:border-emerald-400 dark:focus:ring-emerald-400/10";
 
-  const onSubmit: SubmitHandler<SignInFields> =  async (data) => {
-    const isEmail = data.identifier.includes("@");
+  const onSubmit: SubmitHandler<SignInFields> = async (data) => {
+    try {
+      const { error } = await submitSignIn(data);
 
-    if (!data) return null;
-    const { error } = isEmail
-      ? await authClient.signIn.email({ email: data.identifier, password: data.password })
-      : await authClient.signIn.username({ username: data.identifier, password: data.password }); 
-
-    if (error) {
-      setError("root", { message: error.message ?? "Invalid credentials" });
-      return;
+      if (error) {
+        setError("root", { message: error.message ?? "Invalid credentials" });
+        return;
+      }
+      router.push("/home");
+    } catch {
+      setError("root", { message: "Unable to connect. Please try again." });
     }
-
-    router.push("/");
-  }
+  };
 
   return (
     <form className="space-y-5" aria-label="Sign in form" onSubmit={handleSubmit(onSubmit)}>
@@ -71,6 +70,7 @@ export function SignInForm() {
         label="Password"
         placeholder="********"
         type={passwordVisible ? "text" : "password"}
+        autoComplete="current-password"
         password={true}
         name="password"
         fieldClassName={`${fieldClassName} pl-12 pr-12`}
@@ -178,7 +178,7 @@ export function SignInForm() {
       <AuthSubmit
         isSubmitting={isSubmitting}
         label="Sign In"
-        labelInProgress="Signing up"
+        labelInProgress="Signing in..."
       />
 
       <div className="flex items-center gap-3 text-sm text-light-text-muted dark:text-dark-text-muted">
