@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { SignUpFields, signUpSchema } from "../types/form-fields";
 import { AuthErrorDialog } from "../ui/auth-error-dialog";
-import { authClient } from "@/lib/auth-client";
+import { submitSignUp } from "../services/auth-service";
 import { AuthInput } from "../ui/auth-input";
 import { AuthSubmit } from "../ui/submit";
 import { GoogleRegister } from "./google-workway";
@@ -33,21 +33,14 @@ export function SignUpForm() {
 
   const onSubmit: SubmitHandler<SignUpFields> = async (data) => {
     try {
-      const { error } = await authClient.signUp.email({
-        email: data.email,
-        password: data.password,
-        name: `${data.firstName} ${data.lastName}`,
-        username: data.username,
-        displayUsername: data.username,
-        phoneNo: data.phoneNo,
-      });
+      const { error } = await submitSignUp(data);
 
       if (error) {
         setError("root", { message: error.message ?? "Unable to create your account" });
         return;
       }
 
-      router.push("/");
+      router.push("/home");
     } catch {
       setError("root", { message: "Unable to connect. Please try again." });
     }
@@ -70,7 +63,7 @@ export function SignUpForm() {
         type="text"
         password={false}
         name="firstName"
-        fieldClassName={fieldClassName}
+        fieldClassName={`${fieldClassName} pl-12`}
         errors={errors}
       />
         {/* <label
@@ -118,7 +111,7 @@ export function SignUpForm() {
         type="text"
         password={false}
         name="lastName"
-        fieldClassName={fieldClassName}
+        fieldClassName={`${fieldClassName} pl-12`}
         errors={errors}
       />
 
@@ -160,6 +153,7 @@ export function SignUpForm() {
         label="Password"
         placeholder="*********"
         type={passwordVisible ? "text": "password"}
+        autoComplete="new-password"
         password={true}
         name="password"
         fieldClassName={`${fieldClassName} pl-12 pr-12`}
