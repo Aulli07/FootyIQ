@@ -12,19 +12,29 @@ datasource db {
   provider = "postgresql"
 }
 
+enum StatsSource {
+  legacy
+  manual
+  api_football @map("api-football")
+}
+
 model User {
-  id            String    @id
-  name          String
-  username      String?   @unique
+  id              String    @id
+  name            String
+  username        String    @unique
   displayUsername String?
-  phoneNo       String
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
+  phoneNo         String    @unique
+  email           String
+  emailVerified   Boolean   @default(false)
+  image           String?
+  bio             String?
+  nationality     String?
+  verified        Boolean   @default(false)
+  role            String    @default("user")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  sessions        Session[]
+  accounts        Account[]
 
   @@unique([email])
   @@map("user")
@@ -76,4 +86,148 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Club {
+  id        String   @id @default(cuid())
+  name      String
+  shortName String?
+  slug      String?  @unique
+  country   String?
+  leagueId  String?
+  league    Competition? @relation("LeagueClubs", fields: [leagueId], references: [id], onDelete: SetNull)
+  logoUrl   String?
+  players   Player[]
+  seasonStats PlayerSeasonStats[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@index([country])
+  @@index([leagueId])
+  @@map("club")
+}
+
+model Player {
+  id              String    @id @default(cuid())
+  fullName        String
+  slug            String?   @unique
+  nationality     String?
+  dateOfBirth     DateTime? @db.Date
+  heightCm        Int?
+  preferredFoot   String?
+  primaryPosition String?
+  imageUrl        String?
+  active          Boolean   @default(true)
+  currentClubId   String?
+  currentClub     Club?     @relation(fields: [currentClubId], references: [id], onDelete: SetNull)
+  seasonStats     PlayerSeasonStats[]
+  careerStats     PlayerCareerStats[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([fullName])
+  @@index([currentClubId])
+  @@index([nationality])
+  @@index([primaryPosition])
+  @@map("player")
+}
+
+model Competition {
+  id      String   @id
+  name    String
+  country String
+  type    String
+  logoUrl String
+  aliases String[] @default([])
+  leagueClubs Club[] @relation("LeagueClubs")
+  seasonStats PlayerSeasonStats[]
+
+  @@map("competition")
+}
+
+model Season {
+  id        String  @id
+  label     String
+  startYear Int
+  endYear   Int
+  isCurrent Boolean @default(false)
+  playerStats PlayerSeasonStats[]
+
+  @@map("season")
+}
+
+model PlayerSeasonStats {
+  id                 String      @id @default(cuid())
+  playerId           String
+  player             Player      @relation(fields: [playerId], references: [id])
+  seasonId           String
+  season             Season      @relation(fields: [seasonId], references: [id])
+  clubId             String
+  club               Club        @relation(fields: [clubId], references: [id])
+  competitionId      String
+  competition        Competition @relation(fields: [competitionId], references: [id])
+  competitionType    String
+  appearances        Int
+  minutes            Int
+  goals              Int
+  assists            Int
+  saves              Int
+  conceded           Int
+  shots              Int
+  shotsOnTarget      Int
+  passes             Int
+  keyPasses          Int
+  dribbles           Int
+  dribblesCompleted  Int
+  interceptions      Int
+  tackles            Int
+  blocks             Int
+  duels              Int
+  duelsWon           Int
+  yellowCards        Int
+  yellowToRedCards   Int
+  redCards           Int
+  source             StatsSource
+  rating             Float
+  updatedAt          DateTime    @updatedAt
+
+  @@index([playerId, seasonId])
+  @@index([clubId, seasonId])
+  @@index([competitionId, seasonId])
+  @@map("player_season_stats")
+}
+
+model PlayerCareerStats {
+  id               String      @id @default(cuid())
+  playerId         String
+  player           Player      @relation(fields: [playerId], references: [id])
+  appearances      Int
+  starts           Int?
+  minutes          Int
+  goals            Int
+  assists          Int
+  shots            Int
+  shotsOnTarget    Int
+  keyPasses        Int
+  chancesCreated   Int
+  dribbles         Int
+  dribblesCompleted Int?
+  interceptions    Int
+  tackles          Int
+  dribbledPast     Int
+  clearances       Int
+  groundDuelsWon   Int
+  blockedShots     Int
+  yellowCards      Int
+  yellowToRedCards Int
+  redCards         Int
+  averageRating    Float?
+  titlesWon        Int?
+  awards           Int?
+  source           StatsSource
+  updatedAt        DateTime    @updatedAt
+
+  @@index([playerId])
+  @@map("player_career_stats")
 }
