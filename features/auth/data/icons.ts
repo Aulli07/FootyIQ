@@ -1,16 +1,18 @@
-import { Eye, EyeOff, LockKeyhole, Mail, Phone, User, UserRound } from "lucide-react";
-import { FieldPath, FieldValues } from "react-hook-form";
+import {
+  LuLockKeyhole,
+  LuMail,
+  LuPhone,
+  LuUser,
+  LuUserRound,
+} from "react-icons/lu";
 import type { IconType } from "react-icons/lib";
 
-export type IconName = "firstName" | "lastName" | "username" | "phoneNumber" | "password" | "passwordOpen" | "passwordClose" | "email";
-
-export const icons: Record<FieldPath<FieldValues>, IconType> = {
-  firstName: User,
-  lastName: User,
-  username: UserRound,
-  phoneNumber: Phone,
-  password: LockKeyhole,
-  passwordOpen: Eye,
-  passwordClose: EyeOff,
-  email: Mail,
-}
+export const icons: Record<string, IconType> = {
+  firstName: LuUser,
+  lastName: LuUser,
+  username: LuUserRound,
+  identifier: LuUserRound,
+  phoneNo: LuPhone,
+  password: LuLockKeyhole,
+  email: LuMail,
+};

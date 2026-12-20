@@ -3,7 +3,6 @@
 // export type CompetitionType = "league" | "cup" | "continental" | "international" | "other";
 
 export interface Player {
-  // id: string;
   id: string;
   fullName: string;
   nationality: string;
