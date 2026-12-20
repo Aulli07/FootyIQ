@@ -30,7 +30,7 @@ function Footer() {
 
   const footerLinks = [
     {
-      to: "/",
+      to: "/home",
       lightIcon: "/images/home-light.png",
       darkIcon: "/images/home-dark.png",
       lightActiveIcon: "/images/home-light-fill.png",
