@@ -1,4 +1,13 @@
+import type { Dispatch, SetStateAction } from "react";
+import type {
+  FieldErrors,
+  FieldPath,
+  FieldValues,
+  UseFormRegister,
+} from "react-hook-form";
+
 import { z } from "zod";
+
 
 
 const normalizePhoneNumber = (value: string) => {
@@ -9,6 +18,7 @@ const normalizePhoneNumber = (value: string) => {
 const usernameSchema = z
   .string()
   .trim()
+  .toLowerCase()
   .min(3, "Username must be at least 3 characters")
   .max(20, "Username must be at most 20 characters")
   .regex(/^[a-zA-Z0-9_]+$/, "Only letters, numbers and underscores allowed");
@@ -16,12 +26,14 @@ const usernameSchema = z
 const emailSchema = z
   .string()
   .trim()
+  .toLowerCase()
   .pipe(z.email("Enter a valid email address"));
 
 export const signInSchema = z.object({
   identifier: z
     .string()
     .trim()
+    .toLowerCase()
     .min(1, "Enter a valid username or email")
     .refine((val) =>
         usernameSchema.safeParse(val).success ||
@@ -45,3 +57,19 @@ export const signUpSchema = z.object({
 
 export type SignInFields = z.infer<typeof signInSchema>;
 export type SignUpFields = z.infer<typeof signUpSchema>;
+
+
+
+export type AuthFieldProps<TFieldValues extends FieldValues> = {
+  label: string;
+  placeholder: string;
+  type: string;
+  autoComplete?: string;
+  password?: boolean;
+  register: UseFormRegister<TFieldValues>;
+  fieldClassName: string;
+  name: FieldPath<TFieldValues>;
+  errors: FieldErrors<TFieldValues>;
+  passwordVisible?: boolean;
+  setPasswordVisible?: Dispatch<SetStateAction<boolean>>;
+};
