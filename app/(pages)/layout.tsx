@@ -1,33 +1,19 @@
-"use client";
+import { getFootballDataStore } from "@/features/players/services/football-data";
+import { CanonicalDataProvider } from "@/providers/canonical-data-provider";
+import PagesLayoutClient from "./pages-layout-client";
 
-import Footer from "@/shared/components/footer";
-import { usePathname } from "next/navigation";
-import { Toaster } from "sonner";
+export const dynamic = "force-dynamic";
 
-export default function PagesLayout({
+export default async function PagesLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-  const normalizedPath =
-    pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const footerHidden = ["/", "/sign-in", "/sign-up", "/add-entry"].includes(normalizedPath);
+  const initialData = await getFootballDataStore();
 
   return (
-    <>
-      <Toaster
-        position="top-center"
-        richColors
-        closeButton
-        duration={4000}
-        toastOptions={{
-          className: "rounded-xl shadow-lg",
-          style: { background: "#18181b", color: "#fff" },
-        }}
-      />
-      <div className={footerHidden ? "" : "pb-24"}>{children}</div>
-      <Footer />
-    </>
+    <CanonicalDataProvider initialData={initialData}>
+      <PagesLayoutClient>{children}</PagesLayoutClient>
+    </CanonicalDataProvider>
   );
 }

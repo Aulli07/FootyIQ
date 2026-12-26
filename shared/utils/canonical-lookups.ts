@@ -1,5 +1,4 @@
-/* Canonical data store for football player stats, built from the legacy data source. */
-/* This file serves as the main interface for accessing football player stats in a consistent format. */
+/* In-memory lookup helpers hydrated with the database store by CanonicalDataProvider. */
 
 import type {
   FootballDataStore,
@@ -12,47 +11,79 @@ import {
   PlayerSeasonStats,
 } from "@/shared/types/stats-schema";
 import { normalizeLabel } from "@/shared/utils/identity";
+import type { Club, Competition } from "@/shared/types/stats-schema";
 
-import footballDataStore from "@/data/processed/canonical-store.json";
+const EMPTY_STORE: FootballDataStore = {
+  players: [],
+  clubs: [],
+  competitions: [],
+  seasons: [],
+  stats: [],
+};
 
+let currentStore = EMPTY_STORE;
 
+export let canonicalPlayers = EMPTY_STORE.players;
+export let canonicalClubs = EMPTY_STORE.clubs;
+export let canonicalCompetitions = EMPTY_STORE.competitions;
+export let canonicalSeasons = EMPTY_STORE.seasons;
+export let canonicalPlayerSeasonStats = EMPTY_STORE.stats;
+export let competitionIdToNameMap: Record<string, string> = {};
 
-const canonicalStore = footballDataStore as FootballDataStore;
-
-export const canonicalPlayers = canonicalStore.players;
-export const canonicalClubs = canonicalStore.clubs;
-export const canonicalCompetitions = canonicalStore.competitions;
-export const canonicalSeasons = canonicalStore.seasons;
-export const canonicalPlayerSeasonStats = canonicalStore.stats;
-
-
-
-
-const canonicalPlayersById = new Map(
-  canonicalPlayers.map((player) => [player.id, player]),
-);
-const canonicalPlayerIdsByName = new Map(
-  canonicalPlayers.map((player) => [normalizeLabel(player.fullName), player.id]),
-);
-const canonicalClubsById = new Map(
-  canonicalClubs.map((club) => [club.id, club]),
-);
-const canonicalCompetitionsById = new Map(
-  canonicalCompetitions.map((competition) => [competition.id, competition]),
-);
-const canonicalSeasonsById = new Map(
-  canonicalSeasons.map((season) => [season.id, season]),
-);
-const canonicalPlayerSeasonStatsByPlayerId = new Map<
+let canonicalPlayersById = new Map<string, Player>();
+let canonicalPlayerIdsByName = new Map<string, string>();
+let canonicalClubsById = new Map<string, Club>();
+let canonicalCompetitionsById = new Map<string, Competition>();
+let canonicalSeasonsById = new Map<string, Season>();
+let canonicalPlayerSeasonStatsByPlayerId = new Map<
   string,
   PlayerSeasonStats[]
 >();
 
+export function initializeCanonicalDataStore(store: FootballDataStore) {
+  if (currentStore === store) {
+    return;
+  }
 
-for (const row of canonicalPlayerSeasonStats) {
-  const rows = canonicalPlayerSeasonStatsByPlayerId.get(row.playerId) ?? [];
-  rows.push(row);
-  canonicalPlayerSeasonStatsByPlayerId.set(row.playerId, rows);
+  currentStore = store;
+  canonicalPlayers = store.players;
+  canonicalClubs = store.clubs;
+  canonicalCompetitions = store.competitions;
+  canonicalSeasons = store.seasons;
+  canonicalPlayerSeasonStats = store.stats;
+  canonicalPlayersById = new Map(
+    store.players.map((player) => [player.id, player]),
+  );
+  canonicalPlayerIdsByName = new Map(
+    store.players.map((player) => [
+      normalizeLabel(player.fullName),
+      player.id,
+    ]),
+  );
+  canonicalClubsById = new Map(
+    store.clubs.map((club) => [club.id, club]),
+  );
+  canonicalCompetitionsById = new Map(
+    store.competitions.map((competition) => [competition.id, competition]),
+  );
+  canonicalSeasonsById = new Map(
+    store.seasons.map((season) => [season.id, season]),
+  );
+
+  const statsByPlayerId = new Map<string, PlayerSeasonStats[]>();
+  for (const row of store.stats) {
+    const rows = statsByPlayerId.get(row.playerId) ?? [];
+    rows.push(row);
+    statsByPlayerId.set(row.playerId, rows);
+  }
+  canonicalPlayerSeasonStatsByPlayerId = statsByPlayerId;
+
+  competitionIdToNameMap = Object.fromEntries(
+    store.competitions.map((competition) => [
+      competition.id.toLowerCase(),
+      competition.name,
+    ]),
+  );
 }
 
 
@@ -69,13 +100,6 @@ export function formatClubDisplayName(clubName: string): string {
   return clubDisplayNameOverrides[lookupKey] ?? normalizedName;
 }
 
-
-export const competitionIdToNameMap: Record<string, string> = Object.fromEntries(
-  canonicalCompetitions.map((competition) => [
-    competition.id.toLowerCase(),
-    competition.name,
-  ]),
-);
 
 export function formatCompetitionIdToName(competitionId: string): string {
   const normalizedId = competitionId.trim().toLowerCase();
