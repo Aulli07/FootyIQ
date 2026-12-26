@@ -5,21 +5,21 @@
 export interface Player {
   id: string;
   fullName: string;
-  nationality: string;
-  dateOfBirth: string;
-  heightCm: number;
-  primaryPosition: string;
-  imageUrl: string;
-  currentClubId: string;
+  nationality: string | null;
+  dateOfBirth: string | null;
+  heightCm: number | null;
+  primaryPosition: string | null;
+  imageUrl: string | null;
+  currentClubId: string | null;
 }
 
 export interface Club {
   id: string;
   name: string;
-  shortName?: string;
-  country?: string;
-  leagueId?: string;
-  logoUrl?: string;
+  shortName?: string | null;
+  country?: string | null;
+  leagueId?: string | null;
+  logoUrl?: string | null;
 }
 
 export interface Competition {
