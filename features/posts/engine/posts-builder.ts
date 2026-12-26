@@ -12,15 +12,21 @@ import { LikeMappedType, LikesByPostIdType } from "@/features/posts/types/like";
 import { commentsByPostIdType, commentsMappedType } from "@/features/posts/types/comment";
 import { ViewMappedType, ViewsByPostIdType } from "@/features/posts/types/view";
 import type { PostMappedAttachmentType } from "@/features/posts/types/attachment";
-import { getCanonicalPlayerIdByName } from "@/shared/utils/canonical-lookups";
+import { getFootballDataStore } from "@/features/players/services/football-data";
+import { normalizeLabel } from "@/shared/utils/identity";
+import prisma from "@/lib/prisma";
 
 const GENERATED_DIR = path.resolve(process.cwd(), "features");
 
 
 
 
-export function buildPostsData() {
-  const storedPosts = buildStoredPostsFromLegacy();
+export async function buildPostsData() {
+  const { players } = await getFootballDataStore();
+  const playerIdsByName = new Map(
+    players.map((player) => [normalizeLabel(player.fullName), player.id]),
+  );
+  const storedPosts = buildStoredPostsFromLegacy(playerIdsByName);
   const storedLikes = buildStoredLikesFromLegacy();
   const storedComments = buildStoredCommentsFromLegacy();
   const storedViews = buildStoredViewsFromLegacy();
@@ -59,7 +65,7 @@ function writeGeneratedFile(fileName: string, data: unknown) {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
 }
 
-function buildStoredPostsFromLegacy() {
+function buildStoredPostsFromLegacy(playerIdsByName: Map<string, string>) {
   const storedPosts: PostMappedType = {};
 
   legacyPosts.forEach((post) => {
@@ -68,7 +74,7 @@ function buildStoredPostsFromLegacy() {
       references: {
         ...post.references,
         players: post.references.players.map((playerRef) => {
-          return getCanonicalPlayerIdByName(playerRef) ?? playerRef;
+          return playerIdsByName.get(normalizeLabel(playerRef)) ?? playerRef;
         }),
       },
     };
@@ -157,6 +163,17 @@ function buildStoredAttachmentsFromLegacy() {
 }
 
 
-if (process.argv[1]?.includes("posts-builder.tsx")) {
-  buildPostsData();
+if (process.argv[1]?.includes("posts-builder.ts")) {
+  async function main() {
+    try {
+      await buildPostsData();
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
+
+  main().catch((error: unknown) => {
+    console.error("Post data build failed:", error);
+    process.exitCode = 1;
+  });
 }
