@@ -1,12 +1,16 @@
 import fs from "fs";
 
-import { initializeComparisonAnalytics } from "../services/analytics-storage";
+import prisma from "@/lib/prisma";
 import { buildIndexedComparisons } from "./create-index-comps";
 
 
 
-export function buildCompData() {
-  const { plainComparisons, themeIndexedComparisons, playerIndexedComparisons } = buildIndexedComparisons();
+export async function buildCompData() {
+  const {
+    plainComparisons,
+    themeIndexedComparisons,
+    playerIndexedComparisons,
+  } = await buildIndexedComparisons();
 
   fs.writeFileSync(
     "features/compare/data/indexed-comparisons.json",
@@ -23,4 +27,15 @@ export function buildCompData() {
   );
 }
 
-buildCompData();
+async function main() {
+  try {
+    await buildCompData();
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error("Comparison data build failed:", error);
+  process.exitCode = 1;
+});

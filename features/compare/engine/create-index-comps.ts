@@ -1,15 +1,12 @@
-import { initializeComparisonAnalytics } from "../services/analytics-storage";
 import { ComparisonThemeType } from "../types/comparison-theme-type";
 import { SYSTEM_COMPARISON_THEMES } from "../types/comparison-themes";
 import { filterBaseComparisons } from "./filter-base-comps";
 import { generateAllBaseComparisons } from "./generate-base-comps";
 import { ComparisonType, ComparisonScope } from "../types/comparison-main-type";
-
-import { playersById } from "../data/comp-engine-data";
-
-
-
-
+import { createCompEngineData } from "../data/comp-engine-data";
+import { getFootballDataStore } from "@/features/players/services/football-data";
+import type { CompEngineData } from "../data/comp-engine-data";
+import type { FootballDataStore } from "@/shared/types/stats-schema";
 
 
 export function buildIndexedComparisonsForPlayers(
@@ -34,12 +31,15 @@ export function buildIndexedComparisonsForPlayers(
 
 export function buildThemeIndexedComparisons(
   baseComparisons: ComparisonType[],
+  engineData: CompEngineData,
 ) {
   const themeIndexedComparisons: Record<string, string[]> = {};
   for (const theme of SYSTEM_COMPARISON_THEMES) {
     themeIndexedComparisons[theme.id] = baseComparisons
       .filter(
-        (cmp) => cmp.context === theme.context && matchesTheme(cmp, theme),
+        (cmp) =>
+          cmp.context === theme.context &&
+          matchesTheme(cmp, theme, engineData),
       )
       .map((cmp) => cmp.id);
   }
@@ -50,7 +50,11 @@ export function buildThemeIndexedComparisons(
 
 
 
-function matchesTheme(cmp: ComparisonType, theme: ComparisonThemeType) {
+function matchesTheme(
+  cmp: ComparisonType,
+  theme: ComparisonThemeType,
+  engineData: CompEngineData,
+) {
   const { positions, leagueIds, competitionIds, seasonId, nationalities } =
     theme.filters;
 
@@ -81,20 +85,24 @@ function matchesTheme(cmp: ComparisonType, theme: ComparisonThemeType) {
   }
 
   if (positions || nationalities) {
-    const idForPlayerA = playersById.get(cmp.playerA);
-    const idForPlayerB = playersById.get(cmp.playerB);
+    const idForPlayerA = engineData.playersById.get(cmp.playerA);
+    const idForPlayerB = engineData.playersById.get(cmp.playerB);
 
     if (!idForPlayerA || !idForPlayerB) return false;
 
     if (
       positions &&
-      (!positions.includes(idForPlayerA.primaryPosition) ||
+      (!idForPlayerA.primaryPosition ||
+        !positions.includes(idForPlayerA.primaryPosition) ||
+        !idForPlayerB.primaryPosition ||
         !positions.includes(idForPlayerB.primaryPosition))
     )
       return false;
     if (
       nationalities &&
-      (!nationalities.includes(idForPlayerA.nationality) ||
+      (!idForPlayerA.nationality ||
+        !nationalities.includes(idForPlayerA.nationality) ||
+        !idForPlayerB.nationality ||
         !nationalities.includes(idForPlayerB.nationality))
     )
       return false;
@@ -122,9 +130,15 @@ function getScopeIdForContext(context: string, scope: ComparisonScope) {
   }
 }
 
-export function buildComparisons() {
-  const baseComparisons = generateAllBaseComparisons();
-  const qualityComparisons = filterBaseComparisons(baseComparisons);
+export function buildComparisons(
+  store: FootballDataStore,
+  engineData: CompEngineData,
+) {
+  const baseComparisons = generateAllBaseComparisons(store.stats);
+  const qualityComparisons = filterBaseComparisons(
+    baseComparisons,
+    engineData,
+  );
 
   const indexedComparisons: Record<string, ComparisonType> = {};
   qualityComparisons.forEach((cmp) => {
@@ -134,12 +148,14 @@ export function buildComparisons() {
   return indexedComparisons;
 }
 
-export function buildIndexedComparisons() {
-  const plainComparisons = buildComparisons();
+export async function buildIndexedComparisons() {
+  const store = await getFootballDataStore();
+  const engineData = createCompEngineData(store);
+  const plainComparisons = buildComparisons(store, engineData);
   const hydratedComparisons = Object.values(plainComparisons).flat();
 
   const themeIndexedComparisons =
-    buildThemeIndexedComparisons(hydratedComparisons);
+    buildThemeIndexedComparisons(hydratedComparisons, engineData);
   const playerIndexedComparisons =
     buildIndexedComparisonsForPlayers(hydratedComparisons);
 

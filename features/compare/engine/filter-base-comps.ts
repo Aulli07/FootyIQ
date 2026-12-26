@@ -1,11 +1,9 @@
 import {
-  canonicalStats,
-  clubSeasonHistoryByPlayerId,
   MIN_MINUTES_BY_CONTEXT,
   COMPARISONS_PER_CONTEXT,
-  playersById,
   POSITION_TIER,
   QUALITY_WEIGHTS,
+  CompEngineData,
 } from "../data/comp-engine-data";
 
 import {
@@ -25,11 +23,16 @@ import {
 
 export function filterBaseComparisons(
   baseComparisons: ComparisonType[],
+  engineData: CompEngineData,
 ): ComparisonType[] {
   const seen = new Set<string>(); // safety net
   const scored: ComparisonType[] = [];
   const cache = new Map<string, PlayerSeasonStats[]>();
-  const notableByScope = buildNotablePlayersByScope(baseComparisons, cache);
+  const notableByScope = buildNotablePlayersByScope(
+    baseComparisons,
+    cache,
+    engineData,
+  );
 
   for (const comparison of baseComparisons) {
     const groupKey = `${comparison.context}::${JSON.stringify(comparison.scopeA)}::${JSON.stringify(comparison.scopeB)}`;
@@ -39,14 +42,18 @@ export function filterBaseComparisons(
     seen.add(dedupeKey);
 
 
-    const { floor, aggA, aggB, isMinutes } = checkMinutesOfPlayers(comparison, cache);
+    const { isMinutes } = checkMinutesOfPlayers(
+      comparison,
+      cache,
+      engineData,
+    );
     if (!isMinutes) continue;
 
-    const playerA = playersById.get(comparison.playerA);
-    const playerB = playersById.get(comparison.playerB);
+    const playerA = engineData.playersById.get(comparison.playerA);
+    const playerB = engineData.playersById.get(comparison.playerB);
     if (!playerA || !playerB) continue;
 
-    if (playersHaveSharedTeamHistory(playerA, playerB)) continue;
+    if (playersHaveSharedTeamHistory(playerA, playerB, engineData)) continue;
 
     const notableA = notableByScope.get(
       getScopeKey(comparison.context, comparison.scopeA),
@@ -64,7 +71,10 @@ export function filterBaseComparisons(
     }
 
     if (
-      positionMatchScore(playerA.primaryPosition, playerB.primaryPosition) === 0
+      positionMatchScore(
+        playerA.primaryPosition ?? "",
+        playerB.primaryPosition ?? "",
+      ) === 0
     )
       continue;
 
@@ -80,7 +90,11 @@ export function filterBaseComparisons(
 
   const result: ComparisonType[] = [];
   for (const [context, comparisons] of groupedByContext) {
-    comparisons.sort((a, b) => ratingProximityScore(b, cache) - ratingProximityScore(a, cache));
+    comparisons.sort(
+      (a, b) =>
+        ratingProximityScore(b, cache, engineData) -
+        ratingProximityScore(a, cache, engineData),
+    );
     result.push(...comparisons.slice(0, COMPARISONS_PER_CONTEXT[context]),);
   }
 
@@ -92,13 +106,18 @@ export function filterBaseComparisons(
 function buildNotablePlayersByScope(
   baseComparisons: ComparisonType[],
   cache: Map<string, PlayerSeasonStats[]>,
+  engineData: CompEngineData,
 ): Map<string, Set<string>> {
   const scopedPlayers = buildScopedPlayers(baseComparisons);
   const notableByScope = new Map<string, Set<string>>();
 
   for (const [groupKey, { context, scope, playerIds }] of scopedPlayers) {
     const playerAggStats = buildScopedStatsForPlayers(
-      playerIds, context, scope, cache,
+      playerIds,
+      context,
+      scope,
+      cache,
+      engineData,
     );
 
     const notable = new Set<string>();
@@ -154,12 +173,13 @@ function buildScopedStatsForPlayers(
   context: ComparisonContext,
   scope: ComparisonScope,
   cache: Map<string, PlayerSeasonStats[]>,
+  engineData: CompEngineData,
 ) {
   const floor = MIN_MINUTES_BY_CONTEXT[context];
   const playerAggs: { playerId: string; agg: PlayerAggregateStats }[] = [];
 
   for (const playerId of playerIds) {
-    const rows = statsInScope(playerId, context, scope, cache);
+    const rows = statsInScope(playerId, context, scope, cache, engineData);
     const agg = aggregateStats(rows);
     if (agg.minutes < floor) continue;
     playerAggs.push({ playerId, agg });
@@ -172,13 +192,14 @@ function statsInScope(
   playerId: string,
   context: ComparisonContext,
   scope: ComparisonScope,
-  cache: Map<string, PlayerSeasonStats[]>
+  cache: Map<string, PlayerSeasonStats[]>,
+  engineData: CompEngineData,
 ): PlayerSeasonStats[] {
   const cacheKey = `${playerId}::${context}::${JSON.stringify(scope)}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const matchingStats = canonicalStats.filter((stat) => {
+  const matchingStats = engineData.canonicalStats.filter((stat) => {
     if (stat.playerId !== playerId) return false;
     return getScopeConfirmation(stat, context, scope);
   });
@@ -220,20 +241,26 @@ function getScopeConfirmation(
   }
 }
 
-function checkMinutesOfPlayers(comparison: ComparisonType, cache: Map<string, PlayerSeasonStats[]>) {
+function checkMinutesOfPlayers(
+  comparison: ComparisonType,
+  cache: Map<string, PlayerSeasonStats[]>,
+  engineData: CompEngineData,
+) {
   const floor = MIN_MINUTES_BY_CONTEXT[comparison.context] ?? 0;
 
   const rowsA = statsInScope(
     comparison.playerA,
     comparison.context,
     comparison.scopeA,
-    cache
+    cache,
+    engineData,
   );
   const rowsB = statsInScope(
     comparison.playerB,
     comparison.context,
     comparison.scopeB,
-    cache
+    cache,
+    engineData,
   );
   const aggA = aggregateStats(rowsA);
   const aggB = aggregateStats(rowsB);
@@ -243,11 +270,17 @@ function checkMinutesOfPlayers(comparison: ComparisonType, cache: Map<string, Pl
   return { floor, aggA, aggB, isMinutes: true };
 }
 
-function playersHaveSharedTeamHistory(playerA: Player, playerB: Player) {
+function playersHaveSharedTeamHistory(
+  playerA: Player,
+  playerB: Player,
+  engineData: CompEngineData,
+) {
   if (playerA.currentClubId === playerB.currentClubId) return true;
 
-  const clubSeasonsA = clubSeasonHistoryByPlayerId.get(playerA.id);
-  const clubSeasonsB = clubSeasonHistoryByPlayerId.get(playerB.id);
+  const clubSeasonsA =
+    engineData.clubSeasonHistoryByPlayerId.get(playerA.id);
+  const clubSeasonsB =
+    engineData.clubSeasonHistoryByPlayerId.get(playerB.id);
   if (!clubSeasonsA || !clubSeasonsB) return false;
 
   const smallerHistory =
@@ -270,19 +303,25 @@ function positionMatchScore(posA: string, posB: string): number {
   return tierA === tierB ? 1 : 0; // cross-tier is down-weighted, never excluded
 }
 
-function ratingProximityScore(comparison: ComparisonType, cache: Map<string, PlayerSeasonStats[]>): number {
+function ratingProximityScore(
+  comparison: ComparisonType,
+  cache: Map<string, PlayerSeasonStats[]>,
+  engineData: CompEngineData,
+): number {
 
   const rowsA = statsInScope(
     comparison.playerA,
     comparison.context,
     comparison.scopeA,
-    cache
+    cache,
+    engineData,
   );
   const rowsB = statsInScope(
     comparison.playerB,
     comparison.context,
     comparison.scopeB,
-    cache
+    cache,
+    engineData,
   );
   const ratingA = aggregateStats(rowsA).rating;
   const ratingB = aggregateStats(rowsB).rating;

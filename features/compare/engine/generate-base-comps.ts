@@ -1,8 +1,4 @@
-import canonicalStoreNew from "@/data/processed/canonical-store.json";
-import {
-  FootballDataStore,
-  PlayerSeasonStats,
-} from "@/shared/types/stats-schema";
+import { PlayerSeasonStats } from "@/shared/types/stats-schema";
 import { aggregateStats } from "../utils/aggregate-stat";
 import { MIN_MINUTES_BY_CONTEXT } from "../data/comp-engine-data";
 import {
@@ -11,26 +7,18 @@ import {
   ComparisonScope,
 } from "../types/comparison-main-type";
 
-const canonicalStore = canonicalStoreNew as FootballDataStore;
-const stats = canonicalStore.stats;
-
-
-
-
-
-
-export function generateAllBaseComparisons() {
+export function generateAllBaseComparisons(stats: PlayerSeasonStats[]) {
   return [
-    ...generateSeasonComparisons(),
-    ...generateLeagueSeasonComparisons(),
-    ...generateCompetitionSeasonComparisons(),
-    ...generateLeagueCareerComparisons(),
-    ...generateCompetitionCareerComparisons(),
-    ...generateOverallCareerComparisons(),
+    ...generateSeasonComparisons(stats),
+    ...generateLeagueSeasonComparisons(stats),
+    ...generateCompetitionSeasonComparisons(stats),
+    ...generateLeagueCareerComparisons(stats),
+    ...generateCompetitionCareerComparisons(stats),
+    ...generateOverallCareerComparisons(stats),
   ];
 }
 
-function generateSeasonComparisons() {
+function generateSeasonComparisons(stats: PlayerSeasonStats[]) {
   return generateFilteredComparisons(
     stats,
     "CTX-SEASON",
@@ -39,7 +27,7 @@ function generateSeasonComparisons() {
   );
 }
 
-function generateLeagueSeasonComparisons() {
+function generateLeagueSeasonComparisons(stats: PlayerSeasonStats[]) {
   return generateFilteredComparisons(
     stats.filter((stat) => stat.competitionType === "league"),
     "CTX-LEAGUE-SEASON",
@@ -51,7 +39,7 @@ function generateLeagueSeasonComparisons() {
   );
 }
 
-function generateCompetitionSeasonComparisons() {
+function generateCompetitionSeasonComparisons(stats: PlayerSeasonStats[]) {
   return generateFilteredComparisons(
     stats.filter((stat) => stat.competitionType !== "league"),
     "CTX-COMPETITION-SEASON",
@@ -63,7 +51,7 @@ function generateCompetitionSeasonComparisons() {
   );
 }
 
-function generateLeagueCareerComparisons() {
+function generateLeagueCareerComparisons(stats: PlayerSeasonStats[]) {
   return generateFilteredComparisons(
     stats.filter((stat) => stat.competitionType === "league"),
     "CTX-LEAGUE-CAREER",
@@ -72,7 +60,7 @@ function generateLeagueCareerComparisons() {
   );
 }
 
-function generateCompetitionCareerComparisons() {
+function generateCompetitionCareerComparisons(stats: PlayerSeasonStats[]) {
   return generateFilteredComparisons(
     stats.filter((stat) => stat.competitionType !== "league"),
     "CTX-COMPETITION-CAREER",
@@ -81,7 +69,7 @@ function generateCompetitionCareerComparisons() {
   );
 }
 
-function generateOverallCareerComparisons() {
+function generateOverallCareerComparisons(stats: PlayerSeasonStats[]) {
   return generateFilteredComparisons(
     stats,
     "CTX-OVERALL-CAREER",
