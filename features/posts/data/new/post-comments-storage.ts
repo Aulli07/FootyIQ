@@ -1,7 +1,5 @@
 "use client";
 
-import indexedComments from "@/features/posts/data/new/indexed-post-comments.json";
-
 import {
   CommentType,
   commentsMappedType,
@@ -9,11 +7,8 @@ import {
 
 const STORAGE_KEY = "post_comments_storage";
 
-const precomputedCommentsStore = indexedComments as commentsMappedType;
-
 export function buildHydratedPostCommentsStore() {
   const hydratedPostCommentsStore = {
-    ...precomputedCommentsStore,
     ...getStoredPostComments(),
   };
 

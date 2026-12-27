@@ -1,20 +1,14 @@
 "use client";
 
-import indexedAttachments from "@/features/posts/data/new/indexed-post-attachments.json";
-
 import type {
   PostAttachmentType,
   PostMappedAttachmentType,
 } from "@/features/posts/types/attachment";
 
-const STORAGE_KEY = "post_attachments_storage";
-
-const precomputedAttachmentsStore =
-  indexedAttachments as PostMappedAttachmentType;
+const STORAGE_KEY = "post_attachments_storage_v2";
 
 export function buildHydratedPostAttachmentsStore() {
   const hydratedPostAttachmentsStore = {
-    ...precomputedAttachmentsStore,
     ...getStoredPostAttachments(),
   };
 

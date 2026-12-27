@@ -1,10 +1,5 @@
 "use client";
 
-import indexedLikesByPostId from "@/features/posts/data/new//likes-by-post-id.json";
-import indexedCommentsByPostId from "@/features/posts/data/new//comments-by-post-id.json";
-import indexedViewsByPostId from "@/features/posts/data/new//views-by-post-id.json";
-import indexedAttachmentsByPostId from "@/features/posts/data/new//attachments-by-post-id.json";
-
 import {
   PostAnalyticsStoreType,
   PostAnalyticsType,
@@ -14,21 +9,10 @@ import { commentsByPostIdType } from "@/features/posts/types/comment";
 import { ViewsByPostIdType } from "@/features/posts/types/view";
 import { PostAttachmentsByPostIdType } from "@/features/posts/types/attachment";
 
-const STORAGE_KEY = "posts_analytics_storage";
-
-
-
-const precomputedPostAnalyticsStore = buildPostAnalyticsStoreFromLookups({
-  likesByPostId: indexedLikesByPostId as LikesByPostIdType,
-  commentsByPostId: indexedCommentsByPostId as commentsByPostIdType,
-  viewsByPostId: indexedViewsByPostId as ViewsByPostIdType,
-  attachmentsByPostId:
-    indexedAttachmentsByPostId as PostAttachmentsByPostIdType,
-});
+const STORAGE_KEY = "posts_analytics_storage_v2";
 
 export function buildHydratedPostAnalyticsStore() {
   const hydratedPostAnalyticsStore = {
-    ...precomputedPostAnalyticsStore,
     ...getStoredPostAnalytics(),
   };
 

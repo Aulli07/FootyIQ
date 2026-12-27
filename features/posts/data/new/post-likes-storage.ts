@@ -1,16 +1,11 @@
 "use client";
 
-import indexedLikes from "@/features/posts/data/new/indexed-post-likes.json";
-
 import { LikeMappedType, LikeType } from "@/features/posts/types/like";
 
 const STORAGE_KEY = "post_likes_storage";
 
-const precomputedLikesStore = indexedLikes as LikeMappedType;
-
 export function buildHydratedPostLikesStore() {
   const hydratedPostLikesStore = {
-    ...precomputedLikesStore,
     ...getStoredPostLikes(),
   };
 

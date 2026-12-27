@@ -1,16 +1,11 @@
 "use client";
 
-import indexedViews from "@/features/posts/data/new/indexed-post-views.json";
-
 import { ViewMappedType, ViewType } from "@/features/posts/types/view";
 
 const STORAGE_KEY = "post_views_storage";
 
-const precomputedViewsStore = indexedViews as ViewMappedType;
-
 export function buildHydratedPostViewsStore() {
   const hydratedPostViewsStore = {
-    ...precomputedViewsStore,
     ...getStoredPostViews(),
   };
 
