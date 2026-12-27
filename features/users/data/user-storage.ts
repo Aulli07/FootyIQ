@@ -1,14 +1,11 @@
 "use client";
 
-import indexedUsers from "@/features/users/data/indexed-users.json"
 import { UserMappedType, UserType } from "@/features/users/types/users";
 
 const STORAGE_KEY = "users_storage";
-const precomputedUserStore = indexedUsers as UserMappedType;
-
 
 export function buildHydratedUserStore() {
-  const hydratedUserStore = { ...precomputedUserStore, ...getStoredUsers() };
+  const hydratedUserStore = { ...getStoredUsers() };
   return hydratedUserStore;
 }
 
