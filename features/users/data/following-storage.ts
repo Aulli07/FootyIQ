@@ -1,16 +1,11 @@
 "use client";
 
-import indexedFollowings from "../data/indexed-followings.json";
 import { FollowMappedType } from "@/features/posts/types/follow";
 
-const STORAGE_KEY = "following_storage";
-const precomputedFollowingsStore = indexedFollowings as FollowMappedType;
+const STORAGE_KEY = "following_storage_v2";
 
 export function buildHydratedFollowingStore() {
-  const hydratedFollowingStore = {
-    ...precomputedFollowingsStore,
-    ...getStoredFollowings(),
-  };
+  const hydratedFollowingStore = { ...getStoredFollowings() };
 
   initializeFollowingStorage(hydratedFollowingStore);
   return hydratedFollowingStore;
