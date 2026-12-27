@@ -1,13 +1,9 @@
 "use client";
 
-import indexedPosts from "@/features/posts/data/new/indexed-posts.json";
-
 import { PostMappedType, PostType } from "@/features/posts/types/post";
 import { getCanonicalPlayerIdByName } from "@/shared/utils/canonical-lookups";
 
 const STORAGE_KEY = "posts_storage";
-
-const precomputedPostStore = indexedPosts as PostMappedType;
 
 function normalizePostReferences(post: PostType): PostType {
   return {
@@ -23,7 +19,6 @@ function normalizePostReferences(post: PostType): PostType {
 
 export function buildHydratedPostStore() {
   const hydratedPostStore = {
-    ...normalizePostStore(precomputedPostStore),
     ...normalizePostStore(getStoredPosts()),
   };
   // initializePostsStorage(hydratedPostStore);
