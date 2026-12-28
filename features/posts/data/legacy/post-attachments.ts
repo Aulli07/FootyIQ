@@ -1,3 +1,4 @@
+/* Legacy fixture data retired; retained as comments only.
 import type {
   PostAttachmentComparisonStatsType,
   PostAttachmentType,
@@ -97,3 +98,5 @@ const AllAttachments: PostAttachmentType[] = [
 ];
 
 export default AllAttachments;
+
+*/

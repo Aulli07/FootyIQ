@@ -1,3 +1,4 @@
+/* Legacy fixture data retired; retained as comments only.
 const AllComments = [
   {
     id: "c-1",
@@ -48,3 +49,5 @@ const AllComments = [
 ];
 
 export default AllComments;
+
+*/

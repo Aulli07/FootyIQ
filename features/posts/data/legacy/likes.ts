@@ -1,3 +1,4 @@
+/* Legacy fixture data retired; retained as comments only.
 const AllLikes = [
   {
     id: "l-1",
@@ -58,3 +59,5 @@ const AllLikes = [
 ];
 
 export default AllLikes;
+
+*/

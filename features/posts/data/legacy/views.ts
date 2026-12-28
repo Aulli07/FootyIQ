@@ -1,3 +1,4 @@
+/* Legacy fixture data retired; retained as comments only.
 const AllViews = [
   {
     id: "v-1",
@@ -56,3 +57,4 @@ const AllViews = [
 ]
 
 export default AllViews
+*/
