@@ -3,12 +3,9 @@
 import type {
   FootballDataStore,
   Player,
-  Season,
-  SeasonCompetitionGroup
-} from "@/shared/types/stats-schema";
-import {
-  PlayerCareerStats,
   PlayerSeasonStats,
+  Season,
+  SeasonCompetitionGroup,
 } from "@/shared/types/stats-schema";
 import { normalizeLabel } from "@/shared/utils/identity";
 import type { Club, Competition } from "@/shared/types/stats-schema";
@@ -239,11 +236,6 @@ export function getCanonicalPlayerStatsBySeasonLabelAndCompetitionId(
   return playerSeasonRows.filter((row) => row.competitionId === competitionId);
 }
 
-/* To get the specific player career stats from the canonical store */
-export function getCanonicalPlayerCareerStats(playerId: string) {
-  return canonicalPlayerSeasonStatsByPlayerId.get(playerId) ?? null;
-}
-
 /* To get the unique competition ids for a given player from the canonical store */
 export function getCanonicalPlayerCompetitionIds(playerId: string) {
   return Array.from(
@@ -274,16 +266,8 @@ export function getCanonicalPlayerSeasonAndCompetitionLabels(playerId: string) {
   );
 }
 
-export function getCareer(playerId: string) {
-  return getCanonicalPlayerCareerStats(playerId) as PlayerCareerStats | null;
-}
-
 export function getPlayerCompetitionIds(playerId: string) {
   return getCanonicalPlayerCompetitionIds(playerId);
-}
-
-export function getCareerRating(career?: PlayerCareerStats | null) {
-  return career?.averageRating ?? 0;
 }
 
 export function getPlayerCompetitions(playerId: string): PlayerSeasonStats[] {
