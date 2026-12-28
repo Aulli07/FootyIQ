@@ -4,10 +4,10 @@ import {
   PostAnalyticsStoreType,
   PostAnalyticsType,
 } from "@/features/posts/types/hydrated";
-import { LikesByPostIdType } from "@/features/posts/types/like";
-import { commentsByPostIdType } from "@/features/posts/types/comment";
-import { ViewsByPostIdType } from "@/features/posts/types/view";
-import { PostAttachmentsByPostIdType } from "@/features/posts/types/attachment";
+import type { LikesByPostId } from "@/features/posts/types/like";
+import type { CommentsByPostId } from "@/features/posts/types/comment";
+import type { ViewsByPostId } from "@/features/posts/types/view";
+import type { PostAttachmentsByPostId } from "@/features/posts/types/attachment";
 
 const STORAGE_KEY = "posts_analytics_storage_v2";
 
@@ -26,10 +26,10 @@ export function buildPostAnalyticsStoreFromLookups({
   viewsByPostId,
   attachmentsByPostId,
 }: {
-  likesByPostId: LikesByPostIdType;
-  commentsByPostId: commentsByPostIdType;
-  viewsByPostId: ViewsByPostIdType;
-  attachmentsByPostId: PostAttachmentsByPostIdType;
+  likesByPostId: LikesByPostId;
+  commentsByPostId: CommentsByPostId;
+  viewsByPostId: ViewsByPostId;
+  attachmentsByPostId: PostAttachmentsByPostId;
 }) {
   const postIds = new Set([
     ...Object.keys(likesByPostId),
@@ -45,7 +45,7 @@ export function buildPostAnalyticsStoreFromLookups({
       likeIds: likesByPostId[postId] ?? [],
       commentIds: commentsByPostId[postId] ?? [],
       viewIds: viewsByPostId[postId] ?? [],
-      attachmentIds: attachmentsByPostId[postId] ?? [],
+      attachmentId: attachmentsByPostId[postId] ?? null,
     } satisfies PostAnalyticsType;
   });
 

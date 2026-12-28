@@ -2,7 +2,7 @@
 
 import {
   CommentType,
-  commentsMappedType,
+  CommentMappedType,
 } from "@/features/posts/types/comment";
 
 const STORAGE_KEY = "post_comments_storage";
@@ -18,7 +18,7 @@ export function buildHydratedPostCommentsStore() {
 }
 
 export function initializePostCommentsStorage(
-  commentsHistory: commentsMappedType,
+  commentsHistory: CommentMappedType,
 ) {
   if (typeof window === "undefined") {
     return;
@@ -44,13 +44,13 @@ export function manageCommentInStorage(entry: CommentType) {
 
 export function storeCommentInStorage(
   entry: CommentType,
-  commentsHistory: commentsMappedType,
+  commentsHistory: CommentMappedType,
 ) {
   commentsHistory[entry.id] = entry;
   return entry;
 }
 
-export function getStoredPostComments(): commentsMappedType {
+export function getStoredPostComments(): CommentMappedType {
   if (typeof window === "undefined") {
     return {};
   }
