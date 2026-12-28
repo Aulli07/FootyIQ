@@ -1,5 +1,5 @@
 import { buildHashId, createPostKey } from "@/shared/utils/identity";
-import { manageViewInStorage } from "../data/new/post-views-storage";
+import { manageViewInStorage } from "./storage/post-views-storage";
 import { ViewType } from "../types/view";
 
 export type viewInputType = {

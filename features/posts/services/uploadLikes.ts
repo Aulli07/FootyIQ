@@ -1,5 +1,5 @@
 import { buildHashId, createPostKey } from "@/shared/utils/identity";
-import { manageLikeInStorage } from "../data/new/post-likes-storage";
+import { manageLikeInStorage } from "./storage/post-likes-storage";
 import { LikeType } from "../types/like";
 
 export type likeInputType = {
@@ -44,7 +44,6 @@ function buildLikeEntry(id: string, newLike: likeInputType): LikeType {
     id,
     postId: newLike.postId,
     userId: newLike.userId,
-    postType: "post",
     createdAt: String(newLike.timestamp),
   };
 }

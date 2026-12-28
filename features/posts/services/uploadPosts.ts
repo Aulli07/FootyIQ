@@ -1,11 +1,11 @@
 import { findComparisonFromHistory } from "@/features/compare/selectors/find-comparison";
 import { ComparisonStatKey } from "@/features/players/types/comparison-stat-options";
 
-import { managePostInStorage } from "@/features/posts/data/new/post-storage";
+import { managePostInStorage } from "@/features/posts/services/storage/post-storage";
 import { PostType, UploadPostInput, UploadPostAttachmentInput } from "@/features/posts/types/post";
 
 import { buildHashId, createPostKey } from "@/shared/utils/identity";
-import { buildHydratedPostAttachmentsStore, manageAttachmentInStorage } from "../data/new/post-attachments-storage";
+import { buildHydratedPostAttachmentsStore, manageAttachmentInStorage } from "./storage/post-attachments-storage";
 
 
 
@@ -33,17 +33,16 @@ function createNewPostId(newPost: UploadPostInput & {timestamp: number}): string
 function buildPostEntry(id: string, post: UploadPostInput & {timestamp: number}): PostType {
   const comparison = post.compId ? findComparisonFromHistory(post.compId) : null;
 
-  const attachmmentId = post.compId ? getPostAttachmentEntry(post.compId, post.compStats) : "";
+  const attachmentId = post.compId ? getPostAttachmentEntry(post.compId, post.compStats) : null;
 
   return {
     id,
     authorId: post.authorId ?? "u-1",
     type: post.compId ? "comparison-post" : "post",
     content: post.postContent.trim(),
-    attachmentIds: attachmmentId,
+    attachmentId,
     references: {
       players: comparison ? [comparison.playerA, comparison.playerB] : [],
-      comparisons: post.compId ? [post.compId] : [],
     },
     tags: [],
     createdAt: String(post.timestamp),

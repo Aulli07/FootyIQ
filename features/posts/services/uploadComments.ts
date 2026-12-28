@@ -1,11 +1,11 @@
 import { buildHashId, createPostKey } from "@/shared/utils/identity";
-import { commentInputType, CommentType } from "../types/comment";
-import { manageCommentInStorage } from "../data/new/post-comments-storage";
+import { CommentUploadInput, CommentType } from "../types/comment";
+import { manageCommentInStorage } from "./storage/post-comments-storage";
 
 
 
-export function saveCommentFromUpload(newComment: commentInputType) {
-  if (!newComment.commentContent.trim()) {
+export function saveCommentFromUpload(newComment: CommentUploadInput) {
+  if (!newComment.content.trim()) {
     return;
   }
   const commentId = createNewCommentId(newComment);
@@ -13,22 +13,21 @@ export function saveCommentFromUpload(newComment: commentInputType) {
   return manageCommentInStorage(commentEntry);
 }
 
-function createNewCommentId(newComment: commentInputType): string {
+function createNewCommentId(newComment: CommentUploadInput): string {
   const key = createPostKey([
-    newComment.commentContent,
+    newComment.content,
     String(newComment.timestamp),
   ]);
 
   return buildHashId(key, "c-");
 }
 
-function buildCommentEntry(id: string, newComment: commentInputType): CommentType {
+function buildCommentEntry(id: string, newComment: CommentUploadInput): CommentType {
   return {
     id,
     postId: newComment.postId,
-    userId: newComment.authorId ?? "u-1",
-    type: "post",
-    content: newComment.commentContent.trim(),
+    userId: newComment.userId,
+    content: newComment.content.trim(),
     tags: [],
     createdAt: String(newComment.timestamp),
   };
