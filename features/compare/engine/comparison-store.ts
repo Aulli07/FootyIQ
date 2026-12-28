@@ -1,15 +1,17 @@
-import indexedComparisons from "@/features/compare/data/indexed-comparisons.json";
 import { getStoredComparisons } from "../services/comparison-storage";
 import { ComparisonType } from "../types/comparison-main-type";
 
+let precomputedComparisonStore: Record<string, ComparisonType> = {};
 
+export function initializeComparisonStore(
+  comparisons: Record<string, ComparisonType>,
+) {
+  if (precomputedComparisonStore === comparisons) {
+    return;
+  }
 
-
-
-const precomputedComparisonStore = indexedComparisons as Record<
-  string,
-  ComparisonType
->;
+  precomputedComparisonStore = comparisons;
+}
 
 export function buildHydratedComparisonStore(): Record<string, ComparisonType> {
   return { ...precomputedComparisonStore, ...getStoredComparisons() };

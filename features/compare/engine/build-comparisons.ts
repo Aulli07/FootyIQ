@@ -1,30 +1,46 @@
-import fs from "fs";
-
+import type { Prisma } from "@/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { buildIndexedComparisons } from "./create-index-comps";
 
-
+const batchSize = 500;
 
 export async function buildCompData() {
-  const {
-    plainComparisons,
+  const { plainComparisons, themeIndexedComparisons } =
+    await buildIndexedComparisons();
+
+  const themeIdsByComparisonId = new Map<string, string[]>();
+  for (const [themeId, comparisonIds] of Object.entries(
     themeIndexedComparisons,
-    playerIndexedComparisons,
-  } = await buildIndexedComparisons();
+  )) {
+    for (const comparisonId of comparisonIds) {
+      const themeIds = themeIdsByComparisonId.get(comparisonId) ?? [];
+      themeIds.push(themeId);
+      themeIdsByComparisonId.set(comparisonId, themeIds);
+    }
+  }
 
-  fs.writeFileSync(
-    "features/compare/data/indexed-comparisons.json",
-    JSON.stringify(plainComparisons, null, 2),
-  );
+  const rows: Prisma.PrecomputeComparisonCreateManyInput[] = Object.values(
+    plainComparisons,
+  ).map((comparison) => ({
+    id: comparison.id,
+    context: comparison.context,
+    playerAId: comparison.playerA,
+    playerBId: comparison.playerB,
+    scopeA: comparison.scopeA as Prisma.InputJsonValue,
+    scopeB: comparison.scopeB as Prisma.InputJsonValue,
+    themeIds: themeIdsByComparisonId.get(comparison.id) ?? [],
+  }));
 
-  fs.writeFileSync(
-    "features/compare/data/theme-indexed-comparisons.json",
-    JSON.stringify(themeIndexedComparisons, null, 2),
-  );
-  fs.writeFileSync(
-    "features/compare/data/player-indexed-comparisons.json",
-    JSON.stringify(playerIndexedComparisons, null, 2),
-  );
+  await prisma.$transaction(async (tx) => {
+    await tx.precomputeComparison.deleteMany();
+
+    for (let index = 0; index < rows.length; index += batchSize) {
+      const batch = rows.slice(index, index + batchSize);
+      await tx.precomputeComparison.createMany({ data: batch });
+    }
+  });
+
+  console.log(`Precomputed comparisons: saved ${rows.length} rows to database.`);
 }
 
 async function main() {

@@ -1,7 +1,14 @@
-import themeIndexedComparisons from "@/features/compare/data/theme-indexed-comparisons.json";
+let themedComparisons: Record<string, string[]> = {};
 
+export function initializeThemeMatchups(
+  themeIndexedComparisons: Record<string, string[]>,
+) {
+  if (themedComparisons === themeIndexedComparisons) {
+    return;
+  }
 
-const themedComparisons = themeIndexedComparisons as Record<string, string[]>;
+  themedComparisons = themeIndexedComparisons;
+}
 
 export function getThemeMatchups(themeId: string): string[] {
   return themedComparisons[themeId] ?? [];
