@@ -5,7 +5,7 @@ export const generalStats = [
   { key: "heightCm", label: "Height" },
   { key: "primaryPosition", label: "Position" },
   { key: "currentClubId", label: "Team" },
-  { key: "averageRating", label: "Footy IQ Rating" },
+  { key: "rating", label: "Footy IQ Rating" },
 ];
 
 export const attackingStats = [
@@ -13,19 +13,25 @@ export const attackingStats = [
   { key: "assists", label: "Assists" },
   { key: "shots", label: "Total Shots" },
   { key: "shotsOnTarget", label: "Shots On Target" },
-  { key: "chancesCreated", label: "Chances Created" },
+  { key: "passes", label: "Passes" },
+  { key: "keyPasses", label: "Key Passes" },
+  { key: "dribbles", label: "Dribbles" },
+  { key: "dribblesCompleted", label: "Dribbles Completed" },
 ];
 
 export const defendingStats = [
   { key: "interceptions", label: "Interceptions" },
   { key: "tackles", label: "Tackles" },
-  { key: "clearances", label: "Clearances" },
-  { key: "groundDuelsWon", label: "Ground Duels Won" },
-  { key: "blockedShots", label: "Blocked Shots" },
+  { key: "blocks", label: "Blocks" },
+  { key: "duels", label: "Duels" },
+  { key: "duelsWon", label: "Duels Won" },
+  { key: "saves", label: "Saves" },
+  { key: "conceded", label: "Goals Conceded" },
 ];
 
 export const cardStats = [
   { key: "yellowCards", label: "Yellow Cards" },
+  { key: "yellowToRedCards", label: "Yellow to Red Cards" },
   { key: "redCards", label: "Red Cards" },
 ];
 
