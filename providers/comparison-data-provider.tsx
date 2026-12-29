@@ -11,7 +11,10 @@ export function ComparisonDataProvider({
   initialData: PrecomputedComparisonStore;
   children: React.ReactNode;
 }) {
-  initializeComparisonStore(initialData.comparisons);
+  initializeComparisonStore(
+    initialData.comparisons,
+    initialData.savedComparisons,
+  );
   initializeThemeMatchups(initialData.themeIndexedComparisons);
   return children;
 }

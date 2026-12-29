@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { poppins } from "@/app/font-icons/fonts";
-import { useRef, useState } from "react";
+import { useEffect } from "react";
 
 import PageTitle from "@/shared/components/page-title";
 import { getCanonicalPlayerById } from "@/shared/utils/canonical-lookups";
@@ -13,8 +13,8 @@ import ComparisonVotesSection from "@/features/compare/components/comp-votes-sec
 import ComparisonPostsSection from "@/features/compare/components/comp-posts-section";
 import ComparisonShareSection from "@/features/compare/components/comp-share-section";
 import { getComparisonById } from "@/features/compare/selectors/get-comparison-by-id";
-import { useSaveComparison } from "@/features/compare/services/save-compare-comparison";
 import { getScopeLabel } from "@/features/compare/utils/get-comp-comtext";
+import { useComparisonAnalytics } from "@/providers/analytics-contexts";
 
 
 
@@ -27,8 +27,20 @@ export default function ViewComparisonPage() {
   const playerA = getCanonicalPlayerById(comparison?.playerA ?? "");
   const playerB = getCanonicalPlayerById(comparison?.playerB ?? "");
   
-  const [, setCurrentComparisonId] = useState<string | null>(null);
-  const lastComparisonKeyRef = useRef<string | null>(null);
+  const { refreshComparisonAnalytics } = useComparisonAnalytics();
+
+  useEffect(() => {
+    if (!comparison) return;
+    let active = true;
+    void fetch(`/api/comparisons/${encodeURIComponent(comparison.id)}/view`, {
+      method: "POST",
+    }).then(async (response) => {
+      if (response.ok && active) await refreshComparisonAnalytics();
+    }).catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [comparison?.id, refreshComparisonAnalytics]);
 
   if (!comparison) {
     return <div className="p-4">Comparison not found</div>;
@@ -47,13 +59,6 @@ export default function ViewComparisonPage() {
       label: getScopeLabel(comparison.scopeB),
     },
   ];
-
-  useSaveComparison({
-    selectedPlayers: [comparison.playerA, comparison.playerB],
-    selectedContexts: contexts,
-    setCurrentComparisonId,
-    lastComparisonKeyRef,
-  });
 
   return (
     <main className="pb-5 px-4 text-light-text-primary dark:text-dark-text-primary">

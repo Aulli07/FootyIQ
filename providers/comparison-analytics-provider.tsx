@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 
 import { comparisonAnalyticsContext } from "./analytics-contexts";
 import { ComparisonStoredAnalyticsType } from "@/features/compare/types/comparison-main-type";
-import { getStoredAnalyticsOfComparisons } from "@/features/compare/services/analytics-storage";
 
 export function ComparisonAnalyticsProvider({
   children,
@@ -12,33 +11,27 @@ export function ComparisonAnalyticsProvider({
   children: React.ReactNode;
 }) {
   const [comparisonAnalytics, setComparisonAnalytics] =
-    useState<ComparisonStoredAnalyticsType>(() => {
-      if (typeof window === "undefined") {
-        return {};
+    useState<ComparisonStoredAnalyticsType>({});
+
+  const refreshComparisonAnalytics = useCallback(async () => {
+    try {
+      const response = await fetch("/api/comparisons/analytics", {
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+
+      const analytics: unknown = await response.json();
+      if (analytics && typeof analytics === "object" && !Array.isArray(analytics)) {
+        setComparisonAnalytics(analytics as ComparisonStoredAnalyticsType);
       }
-
-      return getStoredAnalyticsOfComparisons();
-    });
-
-  const refreshComparisonAnalytics = () => {
-    setComparisonAnalytics(getStoredAnalyticsOfComparisons());
-  };
+    } catch {
+      // Analytics can refresh on a later comparison action or page load.
+    }
+  }, []);
 
   useEffect(() => {
-    window.addEventListener(
-      "comparison-analytics-updated",
-      refreshComparisonAnalytics,
-    );
-    window.addEventListener("storage", refreshComparisonAnalytics);
-
-    return () => {
-      window.removeEventListener(
-        "comparison-analytics-updated",
-        refreshComparisonAnalytics,
-      );
-      window.removeEventListener("storage", refreshComparisonAnalytics);
-    };
-  }, []);
+    void refreshComparisonAnalytics();
+  }, [refreshComparisonAnalytics]);
 
   return (
     <comparisonAnalyticsContext.Provider
