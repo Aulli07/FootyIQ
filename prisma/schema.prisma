@@ -24,28 +24,28 @@ enum PostKind {
 }
 
 model User {
-  id              String        @id
-  name            String
-  username        String        @unique
-  displayUsername String?
-  phoneNo         String        @unique
-  email           String
-  emailVerified   Boolean       @default(false)
-  image           String?
-  bio             String?
-  nationality     String?
-  verified        Boolean       @default(false)
-  role            String        @default("user")
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  sessions        Session[]
-  accounts        Account[]
-  posts           Post[]        @relation("PostAuthor")
-  comments        PostComment[] @relation("CommentAuthor")
-  postLikes       PostLike[]
-  postViews       PostView[]
-  following       Follow[]      @relation("UserFollowing")
-  followers       Follow[]      @relation("UserFollowers")
+  id               String            @id
+  name             String
+  username         String            @unique
+  displayUsername  String?
+  phoneNo          String            @unique
+  email            String
+  emailVerified    Boolean           @default(false)
+  image            String?
+  bio              String?
+  nationality      String?
+  verified         Boolean           @default(false)
+  role             String            @default("user")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  posts            Post[]            @relation("PostAuthor")
+  comments         PostComment[]     @relation("CommentAuthor")
+  postLikes        PostLike[]
+  postViews        PostView[]
+  following        Follow[]          @relation("UserFollowing")
+  followers        Follow[]          @relation("UserFollowers")
   savedComparisons SavedComparison[]
 
   @@unique([email])
@@ -122,29 +122,30 @@ model Club {
 }
 
 model Player {
-  id              String                 @id @default(cuid())
-  fullName        String
-  slug            String?                @unique
-  nationality     String?
-  dateOfBirth     DateTime?              @db.Date
-  heightCm        Int?
-  preferredFoot   String?
-  primaryPosition String?
-  imageUrl        String?
-  active          Boolean                @default(true)
-  currentClubId   String?
-  currentClub     Club?                  @relation(fields: [currentClubId], references: [id], onDelete: SetNull)
-  seasonStats     PlayerSeasonStats[]
-  postReferences  PostPlayerReference[]
-  comparisonsAsA  PrecomputeComparison[] @relation("PrecomputeComparisonPlayerA")
-  comparisonsAsB  PrecomputeComparison[] @relation("PrecomputeComparisonPlayerB")
-  savedComparisonsAsA SavedComparison[]  @relation("SavedComparisonPlayerA")
-  savedComparisonsAsB SavedComparison[]  @relation("SavedComparisonPlayerB")
-  analytics       PlayerAnalytics?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  id                  String                 @id @default(cuid())
+  fullName            String
+  slug                String?                @unique
+  nationality         String?
+  dateOfBirth         DateTime?              @db.Date
+  heightCm            Int?
+  preferredFoot       String?
+  primaryPosition     String?
+  imageUrl            String?
+  active              Boolean                @default(true)
+  currentClubId       String?
+  currentClub         Club?                  @relation(fields: [currentClubId], references: [id], onDelete: SetNull)
+  seasonStats         PlayerSeasonStats[]
+  postReferences      PostPlayerReference[]
+  comparisonsAsA      PrecomputeComparison[] @relation("PrecomputeComparisonPlayerA")
+  comparisonsAsB      PrecomputeComparison[] @relation("PrecomputeComparisonPlayerB")
+  savedComparisonsAsA SavedComparison[]      @relation("SavedComparisonPlayerA")
+  savedComparisonsAsB SavedComparison[]      @relation("SavedComparisonPlayerB")
+  analytics           PlayerAnalytics?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
 
   @@index([fullName])
+  @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "player_full_name_trgm_idx")
   @@index([currentClubId])
   @@index([nationality])
   @@index([primaryPosition])
@@ -217,17 +218,17 @@ model PlayerSeasonStats {
 }
 
 model Post {
-  id               String                    @id @default(cuid())
+  id               String                @id @default(cuid())
   authorId         String
-  author           User                      @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-  type             PostKind                  @default(post)
-  content          String                    @db.Text
+  author           User                  @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  type             PostKind              @default(post)
+  content          String                @db.Text
   // Comparison ID. It can identify a precomputed comparison, a saved comparison, or both.
   // Intentionally scalar: a relational FK cannot target either of two tables conditionally.
   attachmentId     String?
   comparisonStats  Json?
-  tags             String[]                  @default([])
-  createdAt        DateTime                  @default(now())
+  tags             String[]              @default([])
+  createdAt        DateTime              @default(now())
   comments         PostComment[]
   likes            PostLike[]
   views            PostView[]
@@ -357,10 +358,10 @@ model SavedComparison {
 }
 
 model PlayerAnalytics {
-  playerId   String   @id
-  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  searchCount Int     @default(0)
-  viewCount   Int     @default(0)
+  playerId    String   @id
+  player      Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  searchCount Int      @default(0)
+  viewCount   Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
