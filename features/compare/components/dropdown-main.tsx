@@ -5,7 +5,7 @@ import { ComparisonType } from "@/features/compare/types/comparison-main-type";
 import { SelectedComparisonContext } from "@/features/compare/types/comp-save-type";
 
 import { getSuggestedPlayers } from "@/features/players/utils/suggested-players";
-import { getStoredComparisons } from "@/features/compare/services/comparison-storage";
+import { getSavedComparisonStore } from "@/features/compare/engine/comparison-store";
 import { handleToggleComparisonStat } from "@/features/compare/utils/dropdown-handler";
 
 import { DropdownShell } from "./dropdown-shell";
@@ -31,7 +31,7 @@ export default function DropDownMain({
   ) => void;
 }) {
   const suggestedPlayers = useMemo(() => getSuggestedPlayers(), []);
-  const storedComparisons = useMemo(() => getStoredComparisons(), []);
+  const storedComparisons = useMemo(() => getSavedComparisonStore(), []);
 
   if (props.type === "season") {
     return (

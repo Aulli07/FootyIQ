@@ -3,9 +3,9 @@ import Link from "next/link";
 
 import { renderPlayer } from "../ui/comp-image-card-ui";
 import { ComparisonType } from "../types/comparison-main-type";
-import { getStoredAnalyticsOfComparisons } from "../services/analytics-storage";
 import { getScopeLabel } from "../utils/get-comp-comtext";
 import { useEffect, useState } from "react";
+import { useComparisonAnalytics } from "@/providers/analytics-contexts";
 
 export default function TopComparisonCard({
   id,
@@ -20,12 +20,12 @@ export default function TopComparisonCard({
   showAnalytics?: boolean;
 }) {
   const [mounted, setMounted] = useState<boolean>(false);
+  const { comparisonAnalytics } = useComparisonAnalytics();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const compAnalyticsHistory = getStoredAnalyticsOfComparisons();
   const comparisonId = comp.id;
 
   const playerA = comp.playerA;
@@ -61,7 +61,7 @@ export default function TopComparisonCard({
             <span
               className={`text-[12px] font-bold ${poppins.className} text-emerald-600/70 dark:text-emerald-400/70`}
             >
-              {mounted ? compAnalyticsHistory[comparisonId]?.viewCount || 0 : 0}{" "}
+              {mounted ? comparisonAnalytics[comparisonId]?.viewCount || 0 : 0}{" "}
               VIEWS
             </span>
           </div>

@@ -1,6 +1,6 @@
-import type { PlayerCompetitionStats } from "./stats-legacy";
+import type { PlayerAggregateStats } from "@/shared/types/stats-schema";
 
-export type ComparisonStatKey = Exclude<keyof PlayerCompetitionStats, "team">;
+export type ComparisonStatKey = keyof PlayerAggregateStats;
 
 export type ComparisonStatOption = {
   key: ComparisonStatKey;
@@ -9,24 +9,26 @@ export type ComparisonStatOption = {
 
 const comparisonStatLabelMap: Record<ComparisonStatKey, string> = {
   appearances: "Appearances",
+  minutes: "Minutes",
   goals: "Goals",
   assists: "Assists",
-  minutes: "Minutes",
-  totalShots: "Total Shots",
+  saves: "Saves",
+  conceded: "Goals Conceded",
+  shots: "Total Shots",
   shotsOnTarget: "Shots on Target",
+  passes: "Passes",
   keyPasses: "Key Passes",
-  chancesCreated: "Chances Created",
   dribbles: "Dribbles",
   dribblesCompleted: "Dribbles Completed",
   interceptions: "Interceptions",
   tackles: "Tackles",
-  dribbledPast: "Dribbled Past",
-  clearances: "Clearances",
-  groundDuelsWon: "Ground Duels Won",
-  blockedShots: "Blocked Shots",
+  blocks: "Blocks",
+  duels: "Duels",
+  duelsWon: "Duels Won",
   yellowCards: "Yellow Cards",
   yellowToRedCards: "Yellow to Red Cards",
   redCards: "Red Cards",
+  rating: "Footy IQ Rating",
 };
 
 export const comparisonStatOptions: ComparisonStatOption[] = Object.entries(
