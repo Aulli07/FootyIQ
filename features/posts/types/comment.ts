@@ -1,36 +1,36 @@
-import { Dispatch, SetStateAction, RefObject } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 
-
+/** Serializable comment record used by the current client-side store. */
 export type CommentType = {
   id: string;
   postId: string;
   userId: string;
-
-  type: string;
   content: string;
-
   tags: string[];
+  /** Timestamp serialized as a string by the current local-store flow. */
   createdAt: string;
-}
+};
 
-export type commentsMappedType = Record<string, CommentType>;
+export type CommentMappedType = Record<string, CommentType>;
+export type CommentsByPostId = Record<string, string[]>;
 
-export type commentsByPostIdType = Record<string, string[]>;
 
-export type commentInputType = {
+export type CommentUploadInput = {
   postId: string;
-  commentContent: string;
+  content: string;
   timestamp: number;
-  authorId: string;
-}
+  userId: string;
+};
 
+// Legacy input name.
+// export type commentInputType = CommentUploadInput;
 
 export type CommentInfoType = {
   shouldUpload: boolean;
   setShouldUpload: Dispatch<SetStateAction<boolean>>;
-  myCommentRef: RefObject<HTMLInputElement | null>,
+  myCommentRef: RefObject<HTMLInputElement | null>;
   lastCommentKeyRef: RefObject<string | null>;
   postId: string;
   userId: string;
   setUploadedComments: Dispatch<SetStateAction<CommentType[]>>;
-}
+};

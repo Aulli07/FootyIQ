@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { ComparisonType } from "@/features/compare/types/comparison-main-type";
-import { getStoredComparisons } from "@/features/compare/services/comparison-storage";
+import { getSavedComparisonStore } from "@/features/compare/engine/comparison-store";
 import { handleSearch } from "@/features/compare/utils/history-search-handler";
 import TopComparisonCard from "@/features/compare/components/top-comparison-card";
 
@@ -10,7 +10,7 @@ import SearchBar from "@/features/search/components/search-bar";
 
 
 export const History = () => {
-  const currentHistory = getStoredComparisons();
+  const currentHistory = getSavedComparisonStore();
 
   const [, setIsSearch] = useState(false);
   const [results, setResults] = useState<Record<string, ComparisonType>>(
@@ -24,7 +24,11 @@ export const History = () => {
       setResults(currentHistory);
       return;
     }
-    setResults(searchedResults);
+    setResults(
+      Object.fromEntries(
+        Object.entries(searchedResults).filter(([id]) => currentHistory[id]),
+      ),
+    );
   }
 
   if (Array.from(Object.values(currentHistory)).length === 0) {
