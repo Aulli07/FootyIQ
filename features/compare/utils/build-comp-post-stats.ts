@@ -52,7 +52,7 @@ function resolveComparisonStatValue(
 
   if (statKey === "age") return Number(getAgeOfPlayer(player)) || 0;
   if (statKey === "height") return Number(getHeightOfPlayer(player)) || 0;
-  if (statKey === "footyRating") {
+  if (statKey === "rating" || statKey === "footyRating") {
     return Number(getAverageRatingForContext(player, context)) || 0;
   }
 

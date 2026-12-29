@@ -16,7 +16,7 @@ import {
   defendingStats,
   cardStats,
   TabType,
-} from "@/features/players/data/legacy/statlabels";
+} from "@/features/players/data/statlabels";
 
 import {
   getAgeOfPlayer,
@@ -218,7 +218,7 @@ function getPlayerDetailValue(
     return getClubNameOfPlayer(player);
   }
 
-  if (key === "averageRating") {
+  if (key === "rating" || key === "averageRating") {
     return getAverageRatingForContext(player, context);
   }
 

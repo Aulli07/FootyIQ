@@ -1,18 +1,17 @@
-import { PlayerCompetitionStats } from "@/features/players/types/stats-legacy";
-import { ComparisonImageStatKey } from "@/features/compare/types/comp-image-type";
+import type { ComparisonImageStatKey } from "@/features/compare/types/comp-image-type";
 
 export const statLabelMap: Partial<Record<ComparisonImageStatKey, string>> = {
+  rating: "Footy Rating",
   footyRating: "Footy Rating",
+  shots: "Total Shots",
   shotsOnTarget: "Shots on Target",
   keyPasses: "Key Passes",
-  chancesCreated: "Chances Created",
   dribblesCompleted: "Dribbles Completed",
-  dribbledPast: "Dribbled Past",
-  groundDuelsWon: "Ground Duels Won",
+  duelsWon: "Duels Won",
   yellowToRedCards: "Yellow to Red",
 };
 
-export function formatStatLabel(statKey: keyof PlayerCompetitionStats | "footyRating") {
+export function formatStatLabel(statKey: ComparisonImageStatKey) {
   return (
     statLabelMap[statKey] ??
     statKey

@@ -1,7 +1,7 @@
-import { PlayerCompetitionStats } from "@/features/players/types/stats-legacy";
+import type { PlayerAggregateStats } from "@/shared/types/stats-schema";
 
 export type ComparisonImageStatKey =
-  | keyof PlayerCompetitionStats
+  | keyof PlayerAggregateStats
   | "footyRating";
 
 export type compStatRecord = Record<ComparisonImageStatKey, number[]>;

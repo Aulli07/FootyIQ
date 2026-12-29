@@ -1,7 +1,7 @@
 import { Player } from "@/shared/types/stats-schema";
 
 import { poppins } from "@/app/font-icons/fonts";
-import { getCanonicalPlayerCareerStats } from "@/shared/utils/canonical-lookups";
+import { getCanonicalPlayerSeasonStats } from "@/shared/utils/canonical-lookups";
 
 import { aggregateStats } from "../utils/aggregate-stat";
 import { formatShortName } from "../utils/format-name";
@@ -60,10 +60,12 @@ const getPreferenceForPair = (pair: Array<Player>) => {
     return { left, right, leftPct: 0, rightPct: 0 };
   }
 
-  const leftPlayerStats = getCanonicalPlayerCareerStats(left.id);
-  const rightPlayerStats = getCanonicalPlayerCareerStats(right.id);
+  const leftPlayerStats = getCanonicalPlayerSeasonStats(left.id);
+  const rightPlayerStats = getCanonicalPlayerSeasonStats(right.id);
 
-  if (!leftPlayerStats || !rightPlayerStats) return { left, right, leftPct: 0, rightPct: 0 };
+  if (leftPlayerStats.length === 0 || rightPlayerStats.length === 0) {
+    return { left, right, leftPct: 0, rightPct: 0 };
+  }
 
   const leftAgg = aggregateStats(leftPlayerStats);
   const rightAgg = aggregateStats(rightPlayerStats);
