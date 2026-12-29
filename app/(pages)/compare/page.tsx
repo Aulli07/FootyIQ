@@ -61,7 +61,22 @@ const Compare = () => {
   const lastComparisonKeyRef = useRef<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const searchedPlayers = getPlayerSearchResults(searchQuery);
+  const [searchedPlayers, setSearchedPlayers] = useState<string[]>([]);
+
+  useEffect(() => {
+    let isCurrent = true;
+    void getPlayerSearchResults(searchQuery)
+      .then((playerIds) => {
+        if (isCurrent) setSearchedPlayers(playerIds);
+      })
+      .catch(() => {
+        if (isCurrent) setSearchedPlayers([]);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [searchQuery]);
 
   const [showReadinessMessage, setShowReadinessMessage] = useState(false);
   const readinessMessage = getComparisonReadinessMessage(

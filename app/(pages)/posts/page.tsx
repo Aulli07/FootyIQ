@@ -16,7 +16,7 @@ import AddPost from "@/features/posts/components/add-post";
 import Header from "@/shared/components/header";
 import { PostDisplay } from "@/features/posts/components/post-display";
 
-import { buildHydratedPostsStore } from "@/features/posts/data/new/posts-store";
+import { buildHydratedPostsStore } from "@/features/posts/services/storage/posts-store";
 
 const MAIN_USER_ID = "u-1";
 

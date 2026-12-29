@@ -11,7 +11,7 @@ import { PostTimeDesign } from "@/features/posts/components/post-time-design";
 
 import { postStatChips } from "@/features/posts/selectors/post-stat-chips";
 
-import { buildHydratedPostsStore } from "@/features/posts/data/new/posts-store";
+import { buildHydratedPostsStore } from "@/features/posts/services/storage/posts-store";
 import { getPostCommentsById, getPostAttachmentById, getPostCountsById } from "@/features/posts/selectors/get-post-details-by-id";
 
 import { CommentType } from "@/features/posts/types/comment";
@@ -54,7 +54,9 @@ export default function ParticularPost() {
   const myCommentRef = useRef<HTMLInputElement | null>(null);
   const lastCommentKeyRef = useRef<string | null>(null);
 
-  const postAttachment = post ? getPostAttachmentById(post.attachmentIds) : null;
+  const postAttachment = post?.attachmentId
+    ? getPostAttachmentById(post.attachmentId)
+    : null;
   const hasAttachment =
     postAttachment?.comparisonId && postAttachment.comparisonId.length > 0;
 

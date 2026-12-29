@@ -3,15 +3,10 @@
 import Link from "next/link";
 import { useState, useMemo } from "react";
 
-import { buildHydratedPostsStore } from "@/features/posts/data/new/posts-store";
+import { buildHydratedPostsStore } from "@/features/posts/services/storage/posts-store";
 import { buildPersonalPosts } from "@/features/posts/selectors/build-personal-posts";
 import { PostDisplay } from "@/features/posts/components/post-display";
 import SearchBar from "@/features/search/components/search-bar";
-
-import { ComparisonType } from "@/features/compare/types/comparison-main-type";
-import { getStoredComparisons } from "@/features/compare/services/comparison-storage";
-import { handleSearch } from "@/features/compare/utils/history-search-handler";
-import TopComparisonCard from "@/features/compare/components/top-comparison-card";
 
 import { getProfileUserByUsername } from "@/features/users/selectors/profile-meta";
 

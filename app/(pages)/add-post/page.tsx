@@ -49,6 +49,7 @@ export default function AddPost() {
   const [comparisonSearchQuery, setComparisonSearchQuery] =
     useState<string>("");
   const [pollSearchQuery, setPollSearchQuery] = useState<string>("");
+  const [searchedPlayerResults, setSearchedPlayerResults] = useState<string[]>([]);
 
   const [selectedPollPlayers, setSelectedPollPlayers] = useState<Array<string>>(
     ["", ""],
@@ -67,13 +68,27 @@ export default function AddPost() {
     ComparisonStatKey[]
   >([]);
 
+  useEffect(() => {
+    let isCurrent = true;
+    void getPlayerSearchResults(pollSearchQuery)
+      .then((playerIds) => {
+        if (isCurrent) setSearchedPlayerResults(playerIds);
+      })
+      .catch(() => {
+        if (isCurrent) setSearchedPlayerResults([]);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [pollSearchQuery]);
+
 
   const { menuRef } = useOnClickOutside(setIsOpen, isOpen);
   const selectedComparisonData = appliedComparisonId
     ? findComparisonFromHistory(appliedComparisonId)
     : null;
   const searchedDropdownResults = handleSearch(comparisonSearchQuery);
-  const searchedPlayerResults = getPlayerSearchResults(pollSearchQuery);
 
   const comparisonPostStats = selectedComparisonData
     ? buildComparisonCardStats(selectedComparisonData, appliedComparisonStats) : undefined;
