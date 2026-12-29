@@ -1,5 +1,5 @@
 import { createPostKey } from "@/shared/utils/identity";
-import { CommentInfoType, CommentType } from "../types/comment";
+import { CommentInfoType } from "../types/comment";
 import { saveCommentFromUpload } from "../services/uploadComments";
 
 // export function useUploadComment(
@@ -51,9 +51,9 @@ export function handleCommentUpload(comInfo: CommentInfoType) {
 
   const uploadedComment = saveCommentFromUpload({
     postId: comInfo.postId,
-    commentContent,
+    content: commentContent,
     timestamp: Date.now(),
-    authorId: comInfo.userId ?? "u-1",
+    userId: comInfo.userId,
   });
 
   if (!uploadedComment) return;

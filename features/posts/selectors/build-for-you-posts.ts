@@ -1,4 +1,4 @@
-import { buildHydratedPostsStore } from "@/features/posts/data/new/posts-store";
+import { buildHydratedPostsStore } from "@/features/posts/services/storage/posts-store";
 import { getPostAnalyticsById, getPostCountsById } from "./get-post-details-by-id";
 import { getFollowingByUserId } from "@/features/users/selectors/get-following-by-user-id";
 import { getUserFollowCountsById } from "@/features/users/selectors/get-user-follow-counts-by-id";
@@ -73,7 +73,7 @@ function getForYouScore({
     (analytics?.likeIds.length ?? 0) * 1.5 +
     (analytics?.commentIds.length ?? 0) * 2 +
     (analytics?.viewIds.length ?? 0) * 0.1 +
-    (analytics?.attachmentIds.length ?? 0) * 8;
+    (analytics?.attachmentId ? 8 : 0);
 
   const isFollowingAuthor = followingIds.includes(post.authorId);
   const followingBoost = isFollowingAuthor ? 260 : 25;

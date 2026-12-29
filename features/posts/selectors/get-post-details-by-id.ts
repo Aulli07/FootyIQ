@@ -1,18 +1,17 @@
 "use client";
 
-import { buildHydratedPostStore } from "@/features/posts/data/new/post-storage";
+import { buildHydratedPostStore } from "@/features/posts/services/storage/post-storage";
 import { PostType } from "@/features/posts/types/post";
 import { PostCountsType } from "@/features/posts/types/post";
 import { LikeType } from "../types/like";
-import { buildHydratedPostLikesStore } from "../data/new/post-likes-storage";
+import { buildHydratedPostLikesStore } from "@/features/posts/services/storage/post-likes-storage";
 import { ViewType } from "../types/view";
-import { buildHydratedPostViewsStore } from "../data/new/post-views-storage";
+import { buildHydratedPostViewsStore } from "@/features/posts/services/storage/post-views-storage";
 import { CommentType } from "../types/comment";
-import { buildHydratedPostCommentsStore } from "../data/new/post-comments-storage";
-import { PostAttachmentType } from "../types/attachment";
-import { buildHydratedPostAttachmentsStore } from "../data/new/post-attachments-storage";
+import { buildHydratedPostCommentsStore } from "@/features/posts/services/storage/post-comments-storage";
+import { buildHydratedPostAttachmentsStore } from "@/features/posts/services/storage/post-attachments-storage";
 import { PostAnalyticsType } from "../types/hydrated";
-import { buildHydratedPostAnalyticsStore } from "../data/new/post-analytics-storage";
+import { buildHydratedPostAnalyticsStore } from "@/features/posts/services/storage/post-analytics-storage";
 
 
 
@@ -76,17 +75,6 @@ export function getPostCommentsById(postId: string): CommentType[] {
 
   return Object.values(hydratedCommentsStore).filter(
     (comment) => comment.postId === postId,
-  );
-}
-
-
-export function getPostAttachmentById(attachmentId: string): PostAttachmentType {
-  const hydratedAttachmentsStore = buildHydratedPostAttachmentsStore();
-
-  return (
-    Object.values(hydratedAttachmentsStore).find(
-      (attachment) => attachment.id === attachmentId,
-    ) ?? { id: "", postId: "", comparisonId: "", stats: undefined }
   );
 }
 

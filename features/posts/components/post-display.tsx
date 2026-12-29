@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import { PostTimeDesign } from "@/features/posts/components/post-time-design";
 import {
   getPostCountsById,
-  getPostAttachmentById,
 } from "../selectors/get-post-details-by-id";
 import { getUserById } from "@/features/users/selectors/get-user-by-id";
 
@@ -21,7 +20,7 @@ import { PostType } from "@/features/posts/types/post";
 export function PostDisplay({ post }: { post: PostType }) {
   const { theme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [postAttachment, setPostAttachment] = useState<ReturnType<
+  const [postAttachmentId, setPostAttachmentId] = useState<ReturnType<
     typeof getPostAttachmentById
   > | null>(null);
 
@@ -30,7 +29,9 @@ export function PostDisplay({ post }: { post: PostType }) {
   }, []);
 
   useEffect(() => {
-    setPostAttachment(getPostAttachmentById(post.attachmentIds));
+    setPostAttachment(
+      post.attachmentId ? getPostAttachmentById(post.attachmentId) : null,
+    );
   }, [post.id]);
 
   const currentTheme = theme === "system" ? resolvedTheme : theme;
