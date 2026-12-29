@@ -1,11 +1,7 @@
 import { RefObject, useEffect } from "react";
-import {
-  buildHashId,
-  createComparisonKey,
-  normalizeLabel,
-} from "@/shared/utils/identity";
-import { manageComparisonInStorage } from "./comparison-storage";
-import { ComparisonType } from "../types/comparison-main-type";
+import { useComparisonAnalytics } from "@/providers/analytics-contexts";
+import { addSavedComparisonToStore } from "../engine/comparison-store";
+import { toast } from "sonner";
 import {
   NewComparisonType,
   SelectedComparisonContext,
@@ -24,6 +20,7 @@ export function useSaveComparison({
   lastComparisonKeyRef: RefObject<string | null>;
   isConfirmed?: boolean;
 }) {
+  const { refreshComparisonAnalytics } = useComparisonAnalytics();
   const left = selectedContexts[0];
   const right = selectedContexts[1];
   const isComplete = Boolean(
@@ -41,7 +38,7 @@ export function useSaveComparison({
       return;
     }
 
-    const comparison = {
+    const comparison: NewComparisonType = {
       playerA: selectedPlayers[0],
       playerB: selectedPlayers[1],
       context: left.context,
@@ -52,9 +49,26 @@ export function useSaveComparison({
     const key = JSON.stringify(comparison);
     if (lastComparisonKeyRef.current === key) return;
 
-    const stored = saveComparisonFromCompare(comparison);
-    setCurrentComparisonId(stored.id);
     lastComparisonKeyRef.current = key;
+    setCurrentComparisonId(null);
+
+    void saveComparisonFromCompare(comparison)
+      .then(async (comparisonId) => {
+        addSavedComparisonToStore({ ...comparison, id: comparisonId });
+        setCurrentComparisonId(comparisonId);
+        await refreshComparisonAnalytics();
+      })
+      .catch((error: unknown) => {
+        if (lastComparisonKeyRef.current === key) {
+          lastComparisonKeyRef.current = null;
+          setCurrentComparisonId(null);
+        }
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Could not save this comparison.",
+        );
+      });
   }, [
     isConfirmed,
     isComplete,
@@ -63,29 +77,35 @@ export function useSaveComparison({
     selectedPlayers,
     setCurrentComparisonId,
     lastComparisonKeyRef,
+    refreshComparisonAnalytics,
   ]);
 }
 
-export function saveComparisonFromCompare(
+export async function saveComparisonFromCompare(
   comparison: NewComparisonType,
-): ComparisonType {
-  const id = createNewComparisonId(comparison);
-  return manageComparisonInStorage({ ...comparison, id });
-}
+): Promise<string> {
+  const response = await fetch("/api/comparisons/saved", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(comparison),
+  });
 
-function createNewComparisonId(comparison: NewComparisonType): string {
-  const pairs = [
-    { player: comparison.playerA, scope: comparison.scopeA },
-    { player: comparison.playerB, scope: comparison.scopeB },
-  ]
-    .map(
-      ({ player, scope }) =>
-        `${normalizeLabel(player)}:${normalizeLabel(JSON.stringify(scope))}`,
-    )
-    .sort();
-  return buildHashId(
-    createComparisonKey(
-      pairs.map((pair) => ({ player: comparison.context, context: pair })),
-    ),
-  );
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("Sign in to save and share this comparison.");
+    }
+    throw new Error("Could not save this comparison.");
+  }
+
+  const result: unknown = await response.json();
+  if (
+    !result ||
+    typeof result !== "object" ||
+    !("id" in result) ||
+    typeof result.id !== "string"
+  ) {
+    throw new Error("The saved comparison response was invalid.");
+  }
+
+  return result.id;
 }

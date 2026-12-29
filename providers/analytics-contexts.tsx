@@ -7,7 +7,7 @@ import { PlayerFullAnalyticsType } from "@/features/players/types/search-analyti
 
 export type comparisonAnalyticsContextType = {
   comparisonAnalytics: ComparisonStoredAnalyticsType;
-  refreshComparisonAnalytics: () => void;
+  refreshComparisonAnalytics: () => Promise<void>;
 };
 
 export type playerAnalyticsContextType = {
