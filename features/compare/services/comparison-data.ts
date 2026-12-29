@@ -9,20 +9,30 @@ import type {
 
 export type PrecomputedComparisonStore = {
   comparisons: Record<string, ComparisonType>;
+  savedComparisons: Record<string, ComparisonType>;
   themeIndexedComparisons: Record<string, string[]>;
 };
 
 export const getPrecomputedComparisonStore = cache(
-  async (): Promise<PrecomputedComparisonStore> => {
-    const rows = await prisma.precomputeComparison.findMany({
-      orderBy: { id: "asc" },
-    });
+  async (userId?: string): Promise<PrecomputedComparisonStore> => {
+    const [precomputedRows, allSavedRows] = await Promise.all([
+      prisma.precomputeComparison.findMany({ orderBy: { id: "asc" } }),
+      prisma.savedComparison.findMany({
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
+    const userSavedIds = new Set(
+      allSavedRows
+        .filter((row) => row.userId === userId)
+        .map((row) => row.id),
+    );
 
     const comparisons: Record<string, ComparisonType> = {};
+    const savedComparisons: Record<string, ComparisonType> = {};
     const themeIndexedComparisons: Record<string, string[]> = {};
 
-    for (const row of rows) {
-      comparisons[row.id] = {
+    for (const row of precomputedRows) {
+      const comparison: ComparisonType = {
         id: row.id,
         context: row.context as ComparisonContext,
         playerA: row.playerAId,
@@ -30,6 +40,7 @@ export const getPrecomputedComparisonStore = cache(
         scopeA: (row.scopeA ?? {}) as ComparisonScope,
         scopeB: (row.scopeB ?? {}) as ComparisonScope,
       };
+      comparisons[row.id] = comparison;
 
       for (const themeId of row.themeIds) {
         const list = themeIndexedComparisons[themeId] ?? [];
@@ -38,7 +49,20 @@ export const getPrecomputedComparisonStore = cache(
       }
     }
 
-    return { comparisons, themeIndexedComparisons };
+    for (const row of allSavedRows) {
+      const comparison: ComparisonType = {
+        id: row.id,
+        context: row.context as ComparisonContext,
+        playerA: row.playerAId,
+        playerB: row.playerBId,
+        scopeA: (row.scopeA ?? {}) as ComparisonScope,
+        scopeB: (row.scopeB ?? {}) as ComparisonScope,
+      };
+      comparisons[row.id] = comparison;
+      if (userSavedIds.has(row.id)) savedComparisons[row.id] = comparison;
+    }
+
+    return { comparisons, savedComparisons, themeIndexedComparisons };
   },
 );
 
