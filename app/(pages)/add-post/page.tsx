@@ -1,6 +1,5 @@
 "use client";
 
-import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
 import PageTitle from "@/shared/components/page-title";
@@ -23,7 +22,7 @@ import {
   type ComparisonStatKey,
 } from "@/features/players/types/comparison-stat-options";
 
-import { PostInfoType, PostType } from "@/features/posts/types/post";
+import { PostInfoType } from "@/features/posts/types/post";
 import { useUploadPost } from "@/features/posts/engine/handle-post-upload";
 import { PostTextAreaUI } from "@/features/posts/ui/post-text-input";
 import { buildComparisonCardStats } from "@/features/compare/utils/build-comp-post-stats";
@@ -120,7 +119,6 @@ export default function AddPost() {
   const [shouldUpload, setShouldUpload] = useState<boolean>(false);
   const myPostRef = useRef<HTMLTextAreaElement | null>(null);
   const lastPostKeyRef = useRef<string | null>(null);
-  const [postStore, setPostStore] = useState<PostType[]>([]);
 
 
   const postUploadInfo: PostInfoType = {
@@ -140,8 +138,6 @@ export default function AddPost() {
   
   useEffect(() => {
     if (newPost) {
-      setPostStore(prev => [...prev, newPost]);
-      toast.success("Post Sent Successfully");
       router.push(`/posts`);
     }
   }, [newPost]);

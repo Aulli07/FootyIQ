@@ -3,230 +3,100 @@
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useEffect, useRef, useState } from "react";
-
+import { useEffect, useState } from "react";
 import { oswald, poppins } from "@/app/font-icons/fonts";
 import PageTitle from "@/shared/components/page-title";
 import { PostTimeDesign } from "@/features/posts/components/post-time-design";
-
 import { postStatChips } from "@/features/posts/selectors/post-stat-chips";
-
-import { buildHydratedPostsStore } from "@/features/posts/services/storage/posts-store";
-import { getPostCommentsById, getPostAttachmentById, getPostCountsById } from "@/features/posts/selectors/get-post-details-by-id";
-
-import { CommentType } from "@/features/posts/types/comment";
-import { getUserById } from "@/features/users/selectors/get-user-by-id";
-import { timeAgo } from "@/features/posts/utils/time-ago";
-import { getPostLikesById } from "@/features/posts/selectors/get-post-details-by-id";
-
-import { PostType } from "@/features/posts/types/post";
-
+import { fetchPostFromDatabase, toggleLikeInDatabase, uploadCommentToDatabase, uploadPostViewToDatabase, type PostWithComments } from "@/features/posts/services/posts-client";
 import { ComparisonImageCard } from "@/features/compare/components/comp-image-card";
 import { CommentDisplay } from "@/features/posts/components/comment-display";
 import { NoCommentsDisplay } from "@/features/posts/components/no-comment-display";
 import { NoPostDisplay } from "@/features/posts/components/no-post-display";
-import { CommentInfoType } from "@/features/posts/types/comment";
-import { handleCommentUpload } from "@/features/posts/engine/handle-comment-upload";
-import { createLikePayload, saveLikeFromUpload } from "@/features/posts/services/uploadLikes";
-import { createViewPayload, saveViewFromUpload } from "@/features/posts/services/uploadViews";
-import { handleLike } from "@/features/posts/utils/post-handlers";
 import { getQuickActionIcon } from "@/features/posts/utils/quick-actions";
 
-
-
 export default function ParticularPost() {
-  const params = useParams<{ "view-particular-post": string; posts: string }>();
-  const { theme, resolvedTheme } = useTheme();
-  const [ mounted, setMounted ] = useState<boolean>(false);
-
-  const currentTheme = theme === "system" ? resolvedTheme : theme;
-  const isDark = currentTheme === "dark";
-
+  const params = useParams<{ "view-particular-post": string }>();
   const postId = params["view-particular-post"];
-  const postsStore = buildHydratedPostsStore();
-  const post = postsStore[postId] ?? null;
-  const user = post ? getUserById(post.authorId) : null;
-
-  const [, setUploadedComments] = useState<CommentType[]>([]);
-  const [shouldUpload, setShouldUpload] = useState<boolean>(false);
-  const [localLikeCount, setLocalLikeCount] = useState<number>(0);
-  const hasTrackedViewRef = useRef(false);
-  const myCommentRef = useRef<HTMLInputElement | null>(null);
-  const lastCommentKeyRef = useRef<string | null>(null);
-
-  const postAttachment = post?.attachmentId
-    ? getPostAttachmentById(post.attachmentId)
-    : null;
-  const hasAttachment =
-    postAttachment?.comparisonId && postAttachment.comparisonId.length > 0;
-
-  const commentStore = post ? getPostCommentsById(post.id) : [];
-
-  const commentUploadInfo: CommentInfoType = {
-    shouldUpload,
-    setShouldUpload,
-    myCommentRef,
-    lastCommentKeyRef,
-    postId: post?.id ?? "",
-    userId: user?.id ?? "u-1",
-    setUploadedComments,
-  };
+  const { theme, resolvedTheme } = useTheme();
+  const isDark = (theme === "system" ? resolvedTheme : theme) === "dark";
+  const [data, setData] = useState<PostWithComments | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [likePending, setLikePending] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    let active = true;
+    void fetchPostFromDatabase(postId).then((result) => {
+      if (!active) return;
+      setData(result);
+      void uploadPostViewToDatabase(postId).catch(() => undefined);
+    }).catch(() => { if (active) setLoadError(true); });
+    return () => { active = false; };
+  }, [postId]);
 
-    if (!post || !user) return;
-    if (hasTrackedViewRef.current) return;
+  if (loadError) return <NoPostDisplay />;
+  if (!data) return <main className="px-4 py-8 text-center">Loading post…</main>;
+  const { post, comments } = data;
+  const statValues = { likes: post.counts.likeCount, comments: post.counts.commentCount, views: post.counts.viewCount };
 
-    hasTrackedViewRef.current = true;
-    const viewPayload = createViewPayload(post.id, user.id);
-    saveViewFromUpload(viewPayload);
-  }, [post, user]);
-
-  if (!post || !user) {
-    return <NoPostDisplay />;
+  async function handleLike() {
+    if (!data || likePending) return;
+    setLikePending(true);
+    const wasLiked = data.post.likedByCurrentUser;
+    setData({ ...data, post: { ...data.post, likedByCurrentUser: !wasLiked, counts: { ...data.post.counts, likeCount: data.post.counts.likeCount + (wasLiked ? -1 : 1) } } });
+    try {
+      const liked = await toggleLikeInDatabase(post.id);
+      setData((current) => current ? { ...current, post: { ...current.post, likedByCurrentUser: liked } } : current);
+    } catch {
+      setData(data);
+    } finally { setLikePending(false); }
   }
 
-  const postCounts = getPostCountsById(post.id);
-  const hasCurrentUserLiked = getPostLikesById(post.id).some((like) => like.userId === user.id);
-
-  const statChipValues = {
-    likes: postCounts.likeCount,
-    comments: postCounts.commentCount,
-    views: postCounts.viewCount,
-  };
-
-  function handleComment() {
-    if (!post) return;
-
-    handleCommentUpload(commentUploadInfo);
+  async function handleComment(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const content = commentText.trim();
+    if (!content || submitting) return;
+    setSubmitting(true);
+    try {
+      const comment = await uploadCommentToDatabase(post.id, content);
+      setData((current) => current ? { ...current, comments: [...current.comments, comment], post: { ...current.post, counts: { ...current.post.counts, commentCount: current.post.counts.commentCount + 1 } } } : current);
+      setCommentText("");
+    } finally { setSubmitting(false); }
   }
 
   if (!mounted) return null;
   return (
-    <main className="relative px-4 md:px-6 text-light-text-primary dark:text-dark-text-primary overflow-y-auto">
-      <div className="max-w-3xl mx-auto flex flex-col h-full gap-1">
+    <main className="relative overflow-y-auto px-4 text-light-text-primary dark:text-dark-text-primary md:px-6">
+      <div className="mx-auto flex h-full max-w-3xl flex-col gap-1">
         <PageTitle title="POST" />
-
-        <div className="py-3 shrink-0 px-3">
-          <article className="w-full md:p-7 flex flex-col h-auto space-y-3">
-            <div className="flex justify-start gap-4">
-              <div className="relative shrink-0">
-                <Image
-                  src={user?.avatarUrl ?? "/images/default-avatar.png"}
-                  alt={user?.name ?? "User Avatar"}
-                  width={60}
-                  height={60}
-                  className="object-cover aspect-square rounded-full" 
-                />
-              </div>
-
-              <div className="w-full flex flex-row justify-between">
-                <div>
-                  <p
-                    className={`text-lg text-light-text-primary dark:text-dark-text-primary ${poppins.className} font-semibold`}
-                  >
-                    {user?.name}
-                  </p>
-                  <p
-                    className={`text-sm text-light-text-muted dark:text-dark-text-muted ${poppins.className}`}
-                  >
-                    @{user?.username}
-                  </p>
-                </div>
-                <div className="mr-2">
-                  <PostTimeDesign post={post} />
-                </div>
-                
-                
-              </div>
+        <article className="flex h-auto w-full flex-col space-y-3 px-3 py-3 md:p-7">
+          <div className="flex justify-start gap-4">
+            <Image src={post.author.image ?? "/images/default-avatar.png"} alt={post.author.name} width={60} height={60} className="aspect-square rounded-full object-cover" />
+            <div className="flex w-full justify-between">
+              <div><p className={`${poppins.className} text-lg font-semibold`}>{post.author.name}</p><p className={`${poppins.className} text-sm text-light-text-muted dark:text-dark-text-muted`}>@{post.author.username}</p></div>
+              <PostTimeDesign post={post} />
             </div>
-
-            <div>
-              <p
-                className={`text-base md:text-lg leading-8 text-light-text-secondary dark:text-dark-text-secondary ${poppins.className}`}
-              >
-                {post.content}
-              </p>
-            </div>
-            <div className="flex flex-col gap-3">
-              {hasAttachment && (
-                <ComparisonImageCard
-                  key={postAttachment.id}
-                  comparisonId={postAttachment.comparisonId}
-                  compStats={postAttachment.stats}
-                />
-              )}
-            </div>
-          </article>
-        </div>
-
-        <div className="py-4 px-3 flex items-center gap-3 shrink-0">
-          <div className="flex flex-wrap items-center gap-2 md:gap-3">
-            {postStatChips.map((chip) => (
-              <p
-                key={chip.label}
-                className={`${poppins.className} text-xs text-light-text-secondary dark:text-dark-text-secondary font-medium border border-light-ui-border dark:border-white/20 bg-light-background-card dark:bg-white/5 rounded-full px-3 py-1 flex items-center`}
-              >
-                {statChipValues[chip.key as keyof typeof statChipValues]} {chip.label}
-              </p>
-            ))}
           </div>
-
-          <button
-            type="button"
-            onClick={() => handleLike(post.id, user.id, hasCurrentUserLiked, setLocalLikeCount)}
-            disabled={hasCurrentUserLiked}
-            className="ml-auto flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <Image
-              src={getQuickActionIcon("like", mounted, isDark)}
-              alt="Like"
-              width={30}
-              height={30}
-              className={`object-cover ${hasCurrentUserLiked && "bg-red-400"}`}
-            />
+          <p className={`${poppins.className} whitespace-pre-line text-base leading-8 text-light-text-secondary dark:text-dark-text-secondary md:text-lg`}>{post.content}</p>
+          {post.attachmentId && <ComparisonImageCard comparisonId={post.attachmentId} compStats={post.comparisonStats ?? undefined} />}
+        </article>
+        <div className="flex shrink-0 items-center gap-3 px-3 py-4">
+          <div className="flex flex-wrap items-center gap-2 md:gap-3">{postStatChips.map((chip) => <p key={chip.label} className={`${poppins.className} flex items-center rounded-full border border-light-ui-border bg-light-background-card px-3 py-1 text-xs font-medium text-light-text-secondary dark:border-white/20 dark:bg-white/5 dark:text-dark-text-secondary`}>{statValues[chip.key as keyof typeof statValues]} {chip.label}</p>)}</div>
+          <button type="button" onClick={handleLike} disabled={likePending} aria-label={post.likedByCurrentUser ? "Unlike post" : "Like post"} className="ml-auto flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-light-text-secondary disabled:opacity-60 dark:text-dark-text-secondary">
+            <Image src={getQuickActionIcon("like", mounted, isDark)} alt="Like" width={30} height={30} className={`object-cover ${post.likedByCurrentUser ? "bg-red-400" : ""}`} />
           </button>
         </div>
-
-        <section className="relative mt-5 w-full flex-1 min-h-0 flex flex-col px-3 relative">
-          <div className="flex items-center justify-between pb-3 px-1 ">
-            <h2
-              className={`${oswald.className} text-md text-light-text-primary dark:text-dark-text-primary font-semibold`}
-            >
-              COMMENTS
-            </h2>
-            <p
-              className={`${poppins.className} text-xs text-light-text-muted dark:text-dark-text-muted`}
-            >
-              Join the conversation
-            </p>
-          </div>
-
-          <div className="mt-3 flex-1 space-y-3 pr-1 min-h-0">
-            {commentStore.length > 0 ? (
-              commentStore.map((comment) => (
-                <CommentDisplay key={comment.id} comment={comment} mounted={mounted} isDark={isDark} />
-              ))
-            ) : (
-              <NoCommentsDisplay mounted={mounted} isDark={isDark} />
-            )}
-          </div>
-
-          <div className="fixed bottom-0 left-0 right-0 flex items-center gap-2 px-5 pb-7 pt-2 backdrop-blur">
-            <input
-              ref={myCommentRef}
-              placeholder="Add a comment"
-              className="flex-1 rounded-full border border-light-ui-border dark:border-white/20 bg-light-background-card dark:bg-white/[0.03] px-4 py-2 text-sm text-light-text-primary dark:text-dark-text-primary outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleComment}
-              className="rounded-full bg-emerald-500 px-4 py-2 text-sm font-medium text-white"
-            >
-              Post
-            </button>
-          </div>
+        <section className="relative mt-5 flex min-h-0 w-full flex-1 flex-col px-3 pb-24">
+          <div className="flex items-center justify-between px-1 pb-3"><h2 className={`${oswald.className} text-md font-semibold`}>COMMENTS</h2><p className={`${poppins.className} text-xs text-light-text-muted dark:text-dark-text-muted`}>Join the conversation</p></div>
+          <div className="mt-3 flex-1 space-y-3 pr-1">{comments.length ? comments.map((comment) => <CommentDisplay key={comment.id} comment={comment} />) : <NoCommentsDisplay mounted={mounted} isDark={isDark} />}</div>
+          <form onSubmit={handleComment} className="fixed bottom-0 left-0 right-0 flex items-center gap-2 px-5 pb-7 pt-2 backdrop-blur">
+            <input value={commentText} onChange={(event) => setCommentText(event.target.value)} placeholder="Add a comment" className="flex-1 rounded-full border border-light-ui-border bg-light-background-card px-4 py-2 text-sm text-light-text-primary outline-none dark:border-white/20 dark:bg-white/[0.03] dark:text-dark-text-primary" />
+            <button type="submit" disabled={submitting} className="rounded-full bg-emerald-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">Post</button>
+          </form>
         </section>
       </div>
     </main>
