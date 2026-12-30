@@ -8,19 +8,10 @@ export type PlayerAnalyticsType = {
 
 export type PlayerFullAnalyticsType = Record<string, PlayerAnalyticsType>;
 
-export type PlayerCombinedType = {
-  id: string;
-  fullName: string;
-  nationality: string;
-  dateOfBirth: string;
-  heightCm: number;
-  primaryPosition: string;
-  imageUrl: string;
-  currentClubId: string;
-  active: boolean;
+export type PlayerCombinedType = Player & {
   searchCount: number;
   viewCount: number;
-}
+};
 
 export type PopularPlayerCardProps = {
   player: Player;
